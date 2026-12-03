@@ -1,69 +1,95 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { PageHeader } from "@/components/layout/page-header";
+import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import { CategoryChart, topCategory } from "@/components/dashboard/category-chart";
+import { DateRangeFilter } from "@/components/dashboard/date-range-filter";
+import { InsightPanel } from "@/components/dashboard/insight-panel";
+import { KpiCards } from "@/components/dashboard/kpi-cards";
+import { WasteTrendChart } from "@/components/dashboard/waste-trend-chart";
+import { LoadingBlock } from "@/components/loading";
+import { BASELINE_DAILY_KG, BASELINE_LABEL } from "@/lib/assumptions";
+import { averageDailyWasteKg, filterByRange, preventionVsBaselineKgPerDay } from "@/lib/calculations";
+import { rangeForPreset, type RangePreset } from "@/lib/date-range";
+import { fmtDate, fmtNum } from "@/lib/format";
+import { useStore } from "@/lib/store";
+import type { DateRange } from "@/lib/types";
+
+export default function DashboardPage() {
+  const { ready, records } = useStore();
+  const [preset, setPreset] = useState<RangePreset>("28");
+  const [custom, setCustom] = useState<DateRange>({ from: null, to: null });
+  const range = useMemo(() => rangeForPreset(preset, records, custom), [preset, records, custom]);
+  const inRange = useMemo(() => filterByRange(records, range), [records, range]);
+
+  const header = (
+    <PageHeader title="Sustainability performance" description="Penjara Kajang · Food waste recovery and green skills">
+      <DateRangeFilter preset={preset} custom={custom} onPreset={setPreset} onCustom={setCustom} />
+    </PageHeader>
+  );
+  if (!ready) return (<>{header}<LoadingBlock /></>);
+
+  const avg = averageDailyWasteKg(inRange);
+  const prev = preventionVsBaselineKgPerDay(inRange);
+  const periodText = inRange.length
+    ? `${fmtDate(inRange[0].date)} to ${fmtDate(inRange[inRange.length - 1].date)} · ${inRange.length} recorded day${inRange.length === 1 ? "" : "s"}`
+    : "No records";
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <>
+      {header}
+      <p className="-mt-2 mb-3 text-sm text-muted">Showing {periodText}</p>
+      <KpiCards records={inRange} />
+      {inRange.length === 0 ? (
+        <Card className="py-10 text-center">
+          <CardTitle>No records in this date range</CardTitle>
+          <CardDescription>Choose another range, or add a record for these dates.</CardDescription>
+          <Link href="/data-entry" className="font-semibold text-emerald underline">
+            Go to Data Entry
+          </Link>
+        </Card>
+      ) : (
+        <>
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+            <Card>
+              <CardTitle>
+                {prev !== null && prev >= 0
+                  ? `Daily food waste averaged ${fmtNum(prev)} kg below the ${BASELINE_DAILY_KG} kg baseline`
+                  : `Daily food waste averaged ${fmtNum(Math.abs(prev ?? 0))} kg above the ${BASELINE_DAILY_KG} kg baseline`}
+              </CardTitle>
+              <CardDescription>Total food waste per day (kg). Dashed line: {BASELINE_LABEL.toLowerCase()}.</CardDescription>
+              <WasteTrendChart records={inRange} />
+            </Card>
+            <Card>
+              <CardTitle>{topCategory(inRange).label} is the largest source</CardTitle>
+              <CardDescription>Food waste by category, kg over the selected range</CardDescription>
+              <CategoryChart records={inRange} />
+            </Card>
+          </div>
+          <div className="mt-3 grid gap-3 md:grid-cols-2">
+            <Card>
+              <CardTitle>Prevention vs baseline</CardTitle>
+              <CardDescription>Tracked separately from diversion, so no kilogram is counted twice.</CardDescription>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-lg bg-canvas p-3">
+                  <p className="text-sm text-muted">Observed average</p>
+                  <p className="font-display text-2xl font-bold whitespace-nowrap">{fmtNum(avg ?? 0)} kg/day</p>
+                </div>
+                <div className="rounded-lg bg-canvas p-3">
+                  <p className="text-sm text-muted">{(prev ?? 0) >= 0 ? "Below baseline" : "Above baseline"}</p>
+                  <p className="font-display text-2xl font-bold whitespace-nowrap">{fmtNum(Math.abs(prev ?? 0))} kg/day</p>
+                </div>
+              </div>
+              <p className="mt-2 text-[13px] text-muted">
+                The baseline is preliminary and is not a validated counterfactual. Compare similar operating conditions where possible.
+              </p>
+            </Card>
+            <InsightPanel />
+          </div>
+        </>
+      )}
+    </>
   );
 }
