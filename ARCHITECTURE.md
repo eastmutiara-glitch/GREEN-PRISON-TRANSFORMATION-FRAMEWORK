@@ -298,15 +298,17 @@ Mockup items the brief places out of scope are left out: institution comparison,
 
 ## 11. Decisions
 
-| ID | Decision | Status | Blocks |
+Decisions recorded 3 Dec 2026, from the project owner's approval of the recommendations.
+
+| ID | Decision | Status | Effect |
 | --- | --- | --- | --- |
-| D1 | Rate limiting for live AI | **Open.** Working default is A: live AI off | Switching live AI on anywhere outside a supervised local demo |
-| D2 | OpenAI model | **Open.** Now needed before live AI | Any live-AI check in tickets 13 and 14; switching live AI on |
-| D3 | Independent code review | **Open** | Ticket 11 |
-| D4 | Private GitHub repository | **Open.** Approval card waiting | Tickets 12, 13 and 14 |
+| D1 | Rate limiting for live AI | **Decided: option A** | Live AI stays off on the public site. Switch it on only for a supervised demo, with an OpenAI spending cap set first |
+| D2 | OpenAI model | **Deferred** until a live demo is planned | Live AI cannot be switched on until a model is chosen. Tickets 13 and 14 test with live AI off |
+| D3 | Independent code review | **Decided:** ChatGPT Codex if available, otherwise a fresh review session labelled as a weaker check | Ticket 11 |
+| D4 | Private GitHub repository | **Approved** | Ticket 12 creates the private repo and pushes the code |
 
 **D1. Rate limiting for live AI.** The brief requires effective server-side rate limits. The book (4.4) says counts must sit in shared storage, because Vercel runs many short-lived copies that share no memory. The built route has a per-instance limiter (5 requests per minute). That only slows down one runaway client and is **not** an effective public limit. Options:
-- **A (recommended, current default):** live AI **off** on the public deployment (`AI_LIVE_ENABLED=false`). Switch it on only for a supervised demo, with an OpenAI spending cap. The brief explicitly allows this.
+- **A (chosen):** live AI **off** on the public deployment (`AI_LIVE_ENABLED=false`). Switch it on only for a supervised demo, with an OpenAI spending cap. The brief explicitly allows this.
 - **B:** add a free-tier Redis store (for example Upstash) only for rate-limit counters. This adds one outside service and one more secret.
 - **C:** a Vercel firewall rate-limit rule, if your Vercel plan includes it. Check this before relying on it.
 

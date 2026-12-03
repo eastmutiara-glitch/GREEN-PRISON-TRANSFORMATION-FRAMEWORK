@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GREENPRISON AI Screens</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a government operations dashboard, calm and exact
+   IDEA the shipped GREENPRISON AI web app itself, four screens with their key states
+   PICTURE each screen drawn as a finished product frame; the dashboard chart is the hero
+   COLOUR fixed light app palette from the user's mockup: navy sidebar, emerald, gold accent, white cards
+   TYPE Barlow Semi Condensed (mockup's condensed headings) + Inter
+   LAYOUT review bar (screen tabs + state chips) above one app frame; frame stacks below 760px */
+:root{color-scheme:light;--bg:#e9eef4;--ink:#13233a;--mute:#56657a;--navy:#0f2a4a;--navy2:#173a63;--em:#13804f;--em2:#e3f4ea;--gold:#b8860b;--gold2:#fbf3df;--blue:#1f6fb8;--red:#b42318;--red2:#fdecea;--card:#fff;--line:#d8e0ea}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.cond{font-family:"Barlow Semi Condensed",Inter,sans-serif;letter-spacing:-.01em}
+.review{padding:20px max(3vw,16px) 12px;max-width:1360px;margin:auto}
+.review h1{font-size:clamp(28px,3.4vw,40px);line-height:1.05;margin:0 0 6px}
+.review p{margin:0 0 14px;color:var(--mute);max-width:75ch}
+.tabs,.chips{display:flex;flex-wrap:wrap;gap:8px}
+.tabs a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;background:#fff;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600}
+.tabs a[aria-current=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.chips{margin-top:10px;align-items:center}
+.chips span{color:var(--mute);font-size:14px;margin-right:4px}
+.chips button{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:#fff;font:500 14px Inter,sans-serif;color:var(--ink);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--em2);border-color:var(--em);color:#0b5a37}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{padding:0 max(3vw,16px) 40px;max-width:1360px;margin:auto}
+.app{display:grid;grid-template-columns:220px minmax(0,1fr);background:#f5f8fb;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 8px 24px #0f2a4a1a;margin-inline:auto;transition:max-width .25s}
+.app.phone{max-width:400px;grid-template-columns:minmax(0,1fr)}
+.side{background:var(--navy);color:#dbe6f3;padding:18px 0}
+.brand{padding:0 18px 16px;border-bottom:1px solid #ffffff1f;margin-bottom:8px}
+.brand b{display:block;font:700 20px "Barlow Semi Condensed",sans-serif;color:#fff}
+.brand small{color:#9fb4cc}
+.side a{display:flex;gap:10px;align-items:center;padding:11px 18px;color:#dbe6f3;text-decoration:none;font-weight:500}
+.side a.on{background:var(--em);color:#fff}
+.side svg{width:18px;height:18px;flex:none}
+.side .foot{margin:18px;padding:10px;border-radius:8px;background:#ffffff12;font-size:13px;color:#b9c9dc}
+.app.phone .side{display:none}
+.mtop{display:none;background:var(--navy);color:#fff;padding:12px 16px;align-items:center;justify-content:space-between}
+.app.phone .mtop{display:flex}
+.mtop b{font:700 18px "Barlow Semi Condensed",sans-serif}
+.main{padding:18px clamp(14px,2vw,26px) 26px}
+.banner{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--gold2);border:1px solid #e8d39a;color:#5c4305;border-radius:8px;padding:8px 12px;font-size:14px;margin-bottom:14px}
+.banner b{white-space:nowrap}
+.ph{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:end;justify-content:space-between;margin-bottom:14px}
+.ph h2{font-size:clamp(26px,2.6vw,34px);line-height:1.05;margin:0;color:var(--em)}
+.ph p{margin:2px 0 0;color:var(--mute)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:4px}
+input,select{font:16px Inter,sans-serif;min-height:44px;padding:8px 10px;border:1px solid #b9c6d6;border-radius:8px;background:#fff;color:var(--ink);width:100%}
+input[aria-invalid=true]{border-color:var(--red);background:var(--red2)}
+.err{color:var(--red);font-size:13px;margin-top:4px}
+.hint{color:var(--mute);font-size:13px;margin-top:4px}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:#fff;font:600 15px Inter,sans-serif;color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--em);border-color:var(--em);color:#fff}
+.btn.dan{background:var(--red);border-color:var(--red);color:#fff}
+.btn.sm{min-height:36px;padding:0 10px;font-size:14px}
+.btn.ghost{background:transparent}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.kpi{border-radius:10px;color:#fff;padding:14px 14px 12px;position:relative}
+.kpi h3{font-size:15px;font-weight:600;margin:0 0 6px;opacity:.95}
+.kpi .v{font:700 clamp(26px,2.4vw,32px)/1.05 "Barlow Semi Condensed",sans-serif;white-space:nowrap}
+.kpi .v small{font-size:17px;font-weight:600}
+.kpi .s{font-size:13px;opacity:.92;margin-top:6px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 7px;border-radius:10px;background:#ffffff2e;margin-top:6px}
+.k1{background:var(--em)}.k2{background:var(--blue)}.k3{background:#a97a06}.k4{background:#2f5d50}.k5{background:var(--navy2)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px}
+.grid2.ge{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+.app.phone .grid2,.app.phone .grid2.ge,.app.phone .grid3,.app.phone .fgrid{grid-template-columns:minmax(0,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h3{font-size:18px;margin:0 0 2px;color:var(--navy)}
+.card .sub{color:var(--mute);font-size:13px;margin:0 0 8px}
+.fig{position:relative;min-height:260px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:12px Inter,sans-serif;fill:var(--mute)}
+.bars .row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 5.5em;gap:8px;align-items:center;margin:9px 0;font-size:14px}
+.bars .tr{height:16px;background:#eef2f6;border-radius:4px;overflow:hidden}
+.bars .tr i{display:block;height:100%;background:var(--em)}
+.bars .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ins li{margin:4px 0}
+.stale{background:var(--gold2);border:1px solid #e8d39a;border-radius:8px;padding:8px 10px;font-size:14px;color:#5c4305;margin:8px 0}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.b-live{background:var(--em2);color:#0b5a37}.b-ex{background:#eaeef3;color:#334155}.b-demo{background:var(--gold2);color:#6b4e05}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{background:#f1f5f9;color:var(--mute);font-weight:600}
+td:first-child,th:first-child{text-align:left}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.fgrid .full{grid-column:1/-1}
+fieldset{border:1px solid var(--line);border-radius:8px;padding:10px 12px 12px;margin:0 0 10px}
+legend{font-weight:600;color:var(--navy);padding:0 6px}
+.total{display:flex;justify-content:space-between;background:#f1f5f9;border-radius:8px;padding:8px 12px;font-weight:600;margin-top:10px}
+.modal{position:absolute;inset:0;background:#0f2a4a66;display:grid;place-items:center;padding:16px}
+.modal .card{max-width:420px;box-shadow:0 12px 32px #0003}
+.rel{position:relative}
+.qs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.qs button{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:#fff;font:500 14px Inter,sans-serif;cursor:pointer;color:var(--ink)}
+.qs button.on{border-color:var(--em);background:var(--em2)}
+.skel{height:14px;border-radius:6px;background:linear-gradient(90deg,#eef2f6,#dfe6ee,#eef2f6);background-size:200% 100%;animation:sh 1.2s infinite;margin:10px 0}
+@keyframes sh{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.skel{animation:none}.app{transition:none}}
+.sim{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px}
+.app.phone .sim{grid-template-columns:minmax(0,1fr)}
+input[type=range]{accent-color:var(--em);min-height:32px;padding:0;border:0}
+.big{font:700 clamp(40px,5vw,60px)/1 "Barlow Semi Condensed",sans-serif;color:var(--em)}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:12px}
+.res div{background:#f5f8fb;border-radius:8px;padding:10px 12px}
+.res b{display:block;font:700 24px "Barlow Semi Condensed",sans-serif;white-space:nowrap}
+.vessel{height:30px;border-radius:6px;overflow:hidden;display:flex;margin:12px 0 4px;font-size:13px;font-weight:600}
+.vessel span{display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden}
+.notes{margin-top:14px;font-size:14px;color:var(--mute)}
+.notes li{margin:3px 0}
+@media(max-width:1000px){.grid2.ge{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.side{display:none}.mtop{display:flex}.grid2,.sim{grid-template-columns:minmax(0,1fr)}.fgrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="review">
+  <h1>GREENPRISON AI: 4 screens, 13 states to review</h1>
+  <p>Draft screens for the MVP, following brief.md and ARCHITECTURE.md, in the style of your dashboard mockup. Pick a screen, then a state. Every figure is synthetic demonstration data, not actual Kajang results.</p>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="chips" id="chips"></div>
+</header>
+<div class="wrap"><div class="app" id="app">
+  <aside class="side">
+    <div class="brand"><b>GREENPRISON AI</b><small>Penjara Kajang · Pilot MVP</small></div>
+    <nav id="snav"></nav>
+    <div class="foot">Data is stored in this browser only. Not approved for live operations.</div>
+  </aside>
+  <div>
+    <div class="mtop"><b>GREENPRISON AI</b><span aria-label="Menu">☰</span></div>
+    <main class="main" id="main"></main>
+  </div>
+</div></div>
+<script>
+{
+const ic={dashboard:'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z',entry:'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5',ai:'M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2 8 12.7 4 8.8 9.5 8z',sim:'M4 20V10M10 20V4M16 20v-7M22 20H2'};
+const screens=[
+ {id:'dashboard',name:'Dashboard',icon:'dashboard',states:[['normal','Normal'],['stale','Insight is stale'],['na','Missing finance inputs'],['empty','No records in range']]},
+ {id:'data-entry',name:'Data Entry',icon:'entry',states:[['normal','Add record'],['errors','Validation errors'],['delete','Confirm delete'],['reset','Confirm reset']]},
+ {id:'ai-advisor',name:'AI Advisor',icon:'ai',states:[['live','Live AI result'],['off','Live AI off: example'],['loading','Loading'],['error','Error']]},
+ {id:'simulator',name:'Impact Simulator',icon:'sim',states:[['default','Default (cost not set)']]}];
+const state={screen:'dashboard',sub:{},phone:false};
+
+// seeded synthetic demo data: 28 days, 1-28 Nov 2026
+let seed=42;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const days=[];
+for(let i=0;i<28;i++){const f=1-0.12*i/27,j=()=>0.92+rnd()*0.16;
+ const veg=300*f*j(),fish=240*f*j(),rice=160*f*j(),left=60*f*j(),tot=veg+fish+rice+left;
+ const comp=tot*(0.28+0.12*i/27)*j(),oth=tot*0.03*j();
+ days.push({d:i+1,veg,fish,rice,left,tot,comp,oth,rec:40+rnd()*25,av:150+rnd()*120,cost:95+rnd()*20,tr:[3,10,17,24].includes(i+1)?[10,12,14,12][[3,10,17,24].indexOf(i+1)]:0});}
+const S=k=>days.reduce((a,x)=>a+x[k],0);
+const tot=S('tot'),div=S('comp')+S('oth'),rate=div/tot*100,net=S('av')-S('cost'),em=div/1000*1.2,tr=S('tr'),avg=tot/28,prev=760-avg;
+const f0=n=>Math.round(n).toLocaleString('en-MY'),f1=n=>n.toLocaleString('en-MY',{minimumFractionDigits:1,maximumFractionDigits:1});
+const nov=d=>d+' Nov';
+
+function banner(){return '<div class="banner"><b>MVP · Demo data</b><span>Simulated / sample figures for demonstration. Not actual Kajang Prison results.</span></div>'}
+function head(t,p,ctl=''){return `<div class="ph"><div><h2>${t}</h2><p>${p}</p></div>${ctl}</div>`}
+
+function dashboard(s){
+ const na=s==='na',empty=s==='empty';
+ const ctl=`<div class="ctl"><div><label for="rng">Date range</label><select id="rng"><option>${empty?'1–7 Dec 2026':'Last 28 days (1–28 Nov 2026)'}</option><option>Last 7 days</option><option>Last 14 days</option><option>All records</option><option>Custom…</option></select></div></div>`;
+ const k=(c,t,v,sub,tag)=>`<div class="kpi ${c}"><h3>${t}</h3><div class="v">${v}</div><div class="s">${sub}</div>${tag?`<span class="tag">${tag}</span>`:''}</div>`;
+ const nd='<span style="font-size:22px">No data</span>';
+ let h=banner()+head('Sustainability performance','Penjara Kajang · Food waste recovery and green skills',ctl)+'<div class="kpis">'+
+ k('k1','Waste diverted',empty?nd:`${f0(div)} <small>kg</small>`,empty?'No records in this range':'Composted + other verified recovery')+
+ k('k2','Resource recovery rate',empty?'<span style="font-size:22px">N/A</span>':`${f1(rate)}<small>%</small>`,empty?'No food waste recorded, so no rate':`of ${f0(tot)} kg food waste generated`)+
+ k('k3','Net cost savings',empty?nd:na?'<span style="font-size:22px">N/A</span>':`RM ${f0(net)}`,na?'Incomplete financial inputs on 3 days':'Avoided spend − intervention costs','Demo figures')+
+ k('k4','Est. emissions avoided',empty?nd:`${f1(em)} <small>tCO2e</small>`,'Gross landfill estimate at 1.2 tCO2e/t','Assumption, unvalidated')+
+ k('k5','Inmates trained',empty?nd:`${tr}`,'Newly trained, counted once (aggregate)')+'</div>';
+ if(empty) return h+`<div class="card" style="text-align:center;padding:40px 16px"><h3>No records between 1 and 7 Dec 2026</h3><p class="sub">Choose another date range, or add a record for these dates.</p><button class="btn pri">Go to Data Entry</button></div>`;
+ const cats=[['Vegetable preparation',S('veg')],['Fish preparation',S('fish')],['Rice',S('rice')],['Leftover vegetables',S('left')]];
+ h+=`<div class="grid2"><div class="card"><h3>Daily food waste is ${f0(prev)} kg/day below the 760 kg baseline on average</h3><p class="sub">Total food waste per day (kg), 1–28 Nov 2026 · dashed line: preliminary baseline, subject to validation</p><div class="fig"><svg id="trend" role="img" aria-label="Line chart of daily food waste against the 760 kg baseline"></svg></div></div>
+ <div class="card"><h3>Vegetable preparation is the largest source</h3><p class="sub">Food waste by category, kg over the period</p><div class="bars">${cats.map(([n,v])=>`<div class="row"><span>${n}</span><div class="tr"><i style="width:${v/cats[0][1]*100}%"></i></div><span class="n">${f0(v)} kg</span></div>`).join('')}</div>
+ <p class="sub" style="margin-top:12px">Share of total: ${cats.map(([n,v])=>`${n.split(' ')[0]} ${Math.round(v/tot*100)}%`).join(' · ')}</p></div></div>`;
+ h+=`<div class="grid3"><div class="card"><h3>Prevention vs baseline</h3><p class="sub">Tracked separately from diversion, so no kilogram is counted twice</p>
+ <div class="res"><div>Observed average<b>${f0(avg)} kg/day</b></div><div>Below baseline<b>${f0(prev)} kg/day</b></div></div><p class="hint">The baseline is preliminary and is not a validated counterfactual.</p></div>
+ <div class="card"><h3>Latest AI insight <span class="badge b-live">Live AI · demo data</span></h3><p class="sub">Generated 28 Nov 2026, 10:42</p>
+ ${s==='stale'?'<div class="stale"><b>Out of date.</b> Records changed after this insight was generated. <button class="btn" style="min-height:36px;margin-left:6px">Regenerate</button></div>':''}
+ <ul class="ins"><li>Vegetable preparation is about ${Math.round(S('veg')/tot*100)}% of food waste. Trimming practice is the first place to look.</li><li>Composting share rose across the period. Check whether the compost site can take more.</li></ul><a href="#ai-advisor" style="color:var(--em);font-weight:600">Open AI Advisor</a></div></div>`;
+ return h;
+}
+function drawTrend(){const s=document.getElementById('trend');if(!s)return;const W=s.clientWidth,H=s.clientHeight,m={l:44,r:16,t:14,b:26};
+ const x=i=>m.l+(W-m.l-m.r)*i/27,y=v=>m.t+(H-m.t-m.b)*(1-(v-500)/350);
+ let g='';for(const v of [500,600,700,800]){g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="#e3e9f0"/><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`}
+ const step=W<520?7:3.5;for(let i=0;i<28;i+=Math.round(step))g+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${nov(i+1)}</text>`;
+ g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(760)}" y2="${y(760)}" stroke="#b8860b" stroke-width="2" stroke-dasharray="6 5"/><text x="${W-m.r}" y="${y(760)-6}" text-anchor="end" style="fill:#8a6508;font-weight:600">Baseline 760 kg</text>`;
+ const pts=days.map((d,i)=>`${x(i)},${y(d.tot)}`).join(' ');
+ g+=`<polygon points="${x(0)},${y(500)} ${pts} ${x(27)},${y(500)}" fill="#13804f1a"/><polyline points="${pts}" fill="none" stroke="#13804f" stroke-width="2.5"/>`;
+ g+=`<circle cx="${x(27)}" cy="${y(days[27].tot)}" r="4" fill="#13804f"/><text x="${x(27)-6}" y="${y(days[27].tot)+18}" text-anchor="end" style="fill:#0b5a37;font-weight:600">${f0(days[27].tot)} kg</text>`;
+ s.innerHTML=g}
+
+function entry(s){
+ const bad=s==='errors';
+ const fld=(id,l,v,e,h)=>`<div><label for="${id}">${l}</label><input id="${id}" inputmode="decimal" value="${v}" ${e?'aria-invalid="true" aria-describedby="'+id+'-e"':''}>${e?`<div class="err" id="${id}-e">${e}</div>`:h?`<div class="hint">${h}</div>`:''}</div>`;
+ const form=`<div class="card"><h3>${s==='normal'?'Add a daily record':'Add a daily record'}</h3><p class="sub">One record per date. Quantities in kg, money in RM.</p>
+ <div class="fgrid" style="margin-bottom:10px">${fld('dt','Date',bad?'2026-11-28':'2026-11-29',bad?'A record for 28 Nov 2026 already exists. Edit that record instead.':'')}</div>
+ <fieldset><legend>Food waste generated (kg)</legend><div class="fgrid">${fld('veg','Vegetable preparation',bad?'-20':'262')}${bad?'':''}${fld('fish','Fish preparation','208')}${fld('rice','Rice','139')}${fld('left','Leftover vegetables','51')}</div>
+ ${bad?'<div class="err">Vegetable preparation: enter a number of 0 or more.</div>':''}<div class="total"><span>Total food waste</span><span>${bad?'—':'660 kg'}</span></div></fieldset>
+ <fieldset><legend>Recovery (kg)</legend><div class="fgrid">${fld('comp','Food waste composted',bad?'720':'251',bad?'Food recovered cannot be more than food waste generated that day.':'')}${fld('oth','Other verified food recovery','19')}<div class="full">${fld('recy','Non-food recyclables (reported separately)','48','','Not counted in food recovery.')}</div></div></fieldset>
+ <fieldset><legend>Finance (RM, optional) and training</legend><div class="fgrid">${fld('av','Documented avoided expenditure','230','','Leave blank if not documented.')}${fld('cost','Incremental intervention cost','104')}${fld('tr','Newly trained inmates',bad?'2.5':'0',bad?'Enter a whole number of inmates.':'','Aggregate count only. No names or IDs.')}</div></fieldset>
+ <div class="ctl"><button class="btn pri">Save record</button><button class="btn ghost">Clear form</button></div></div>`;
+ const rows=days.slice(-7).reverse().map(d=>`<tr><td>${nov(d.d)} <span class="badge b-demo">Demo</span></td><td>${f0(d.tot)}</td><td>${f0(d.comp+d.oth)}</td><td>${f0(d.rec)}</td><td>${d.tr}</td><td><button class="btn sm">Edit</button> <button class="btn sm" style="color:var(--red)">Delete</button></td></tr>`).join('');
+ const table=`<div class="card"><div class="ph" style="margin:0 0 8px"><div><h3>Records</h3><p class="sub" style="margin:0">28 records · newest first</p></div><button class="btn">Reset to sample data</button></div>
+ <div class="scroll"><table><thead><tr><th>Date</th><th>Food kg</th><th>Diverted kg</th><th>Recycl. kg</th><th>Trained</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table></div><p class="hint">Showing 7 of 28. Saved in this browser only; clearing browser data deletes them.</p></div>`;
+ let modal='';
+ if(s==='delete')modal=`<div class="modal"><div class="card" role="dialog" aria-labelledby="mt"><h3 id="mt">Delete the record for 28 Nov 2026?</h3><p>This removes ${f0(days[27].tot)} kg of food waste and ${f0(days[27].comp+days[27].oth)} kg diverted from the totals. KPIs and charts will update. This cannot be undone.</p><div class="ctl"><button class="btn dan">Delete record</button><button class="btn">Cancel</button></div></div></div>`;
+ if(s==='reset')modal=`<div class="modal"><div class="card" role="dialog" aria-labelledby="mt"><h3 id="mt">Reset to sample data?</h3><p>All 28 records in this browser, including your changes, will be replaced with the demonstration dataset. The latest AI insight will be cleared.</p><div class="ctl"><button class="btn dan">Reset data</button><button class="btn">Cancel</button></div></div></div>`;
+ return `<div class="rel">${banner()+head('Data entry','Record daily food waste, recovery and training')}<div class="grid2 ge">${form}${table}</div>${modal}</div>`;
+}
+
+function advisor(s){
+ const qs=['Which category contributes the most food waste?','How has waste changed compared with the baseline?','What should management prioritise next?'];
+ let body='';
+ if(s==='live'||s==='off'){const live=s==='live';
+  body=`<div class="card"><h3>${live?'Insights':'Example insights'} <span class="badge ${live?'b-live':'b-ex'}">${live?'Live AI · demo data':'Rule-based example · not AI'}</span></h3>
+  <p class="sub">${live?'Generated 3 Dec 2026, 13:40 from 28 demo records (1–28 Nov 2026)':'Live AI is not enabled on this site. This example is built from fixed rules, not by an AI model.'}</p>
+  <div class="grid3" style="margin-top:4px"><div><h3 style="font-size:16px">Key findings</h3><ul class="ins"><li>Vegetable preparation is the largest category, about ${Math.round(S('veg')/tot*100)}% of food waste.</li><li>Average daily waste is ${f0(avg)} kg, ${f0(prev)} kg below the preliminary 760 kg baseline.</li><li>Recovery rate for the period is ${f1(rate)}%.</li></ul></div>
+  <div><h3 style="font-size:16px">Recommendations</h3><ul class="ins"><li>Review vegetable trimming and preparation steps with kitchen staff.</li><li>Check rice cooking quantities against daily headcount.</li><li>Confirm the compost area can take the rising volume.</li></ul><p class="hint">All recommendations need officer review for food safety and security. Portions that are nutritionally required must not be cut.</p></div>
+  <div><h3 style="font-size:16px">Limitations</h3><ul class="ins"><li>Data is synthetic demonstration data.</li><li>The baseline is preliminary and not validated.</li><li>Emissions use an illustrative 1.2 tCO2e/t factor.</li></ul></div></div></div>`}
+ if(s==='loading')body=`<div class="card" aria-busy="true"><h3>Generating insights…</h3><p class="sub">Sending summary figures only (no daily rows). This usually takes under 20 seconds.</p><div class="skel" style="width:70%"></div><div class="skel"></div><div class="skel" style="width:85%"></div><div class="skel" style="width:60%"></div></div>`;
+ if(s==='error')body=`<div class="card" style="border-color:#f3b4ae"><h3 style="color:var(--red)">The AI service returned an unexpected answer</h3><p>Nothing was saved. Try again in a moment. If it keeps happening, quote this reference: <b>ref 7F3A</b>.</p><div class="ctl"><button class="btn pri">Try again</button><button class="btn">Show rule-based example</button></div></div>`;
+ const off=s==='off';
+ return banner()+head('AI Sustainability Advisor','Plain-language findings from the recorded figures. The AI does not calculate KPIs.')+
+ `<div class="card" style="margin-bottom:12px"><h3>Ask about the data</h3><p class="sub">Uses Penjara Kajang records for 1–28 Nov 2026 · 28 records</p>
+ <div class="qs">${qs.map((q,i)=>`<button class="${i==2&&s!=='off'?'on':''}">${q}</button>`).join('')}</div>
+ <div class="ctl"><button class="btn pri" ${s==='loading'?'disabled style="opacity:.6"':''}>${off?'Show example insights':'Generate insights'}</button>${off?'<span class="hint">Live AI is switched off on the public site to control cost and misuse.</span>':''}</div></div>`+body;
+}
+
+function simulator(){
+ return banner()+head('Waste reduction and impact simulator','Scenario only. These are not recorded results.')+
+ `<div class="sim"><div class="card"><h3>Scenario inputs</h3><p class="sub">Change any value; results update immediately.</p>
+ <label for="t">Waste prevention target: <b id="tv">30%</b></label><input type="range" id="t" min="0" max="100" value="30">
+ <div class="fgrid" style="margin-top:10px"><div><label for="b">Baseline daily waste (kg)</label><input id="b" type="number" value="760" min="0"></div>
+ <div><label for="o">Operating days</label><input id="o" type="number" value="365" min="0"></div>
+ <div><label for="c">Avoidable cost per kg (RM)</label><input id="c" type="number" placeholder="Not set" min="0" step="0.1"><div class="hint">Assumption. Leave blank until you have a figure.</div></div>
+ <div><label for="e">Landfill emissions factor (tCO2e/t)</label><input id="e" type="number" value="1.2" min="0" step="0.1"><div class="hint">Illustrative, unvalidated.</div></div></div>
+ <div class="stale" style="margin-top:12px"><b>Assumptions in use:</b> 760 kg/day is the preliminary capstone baseline. 1.2 tCO2e/t is illustrative. Cost per kg is entered by you.</div></div>
+ <div class="card"><h3>Scenario result</h3><p class="sub">Daily waste prevented</p><div class="big" id="r1"></div>
+ <div class="vessel" aria-hidden="true"><span id="vp" style="background:var(--em);color:#fff"></span><span id="vr" style="background:#dfe6ee;color:var(--ink);flex:1"></span></div><p class="hint" style="margin:0">Green: prevented · grey: remaining daily waste</p>
+ <div class="res"><div>Remaining daily waste<b id="r2"></b></div><div>Waste prevented over period<b id="r3"></b></div><div>Potential gross savings<b id="r4"></b></div><div>Landfill emissions avoided<b id="r5"></b><span class="hint">Illustrative</span></div></div>
+ <ul class="notes"><li>Diversion and composting do not automatically cut food purchasing costs. Savings here assume the cost per kg you enter is truly avoidable.</li><li>No AI is used on this page.</li></ul></div></div>`;
+}
+function simRun(){const g=id=>document.getElementById(id);if(!g('t'))return;
+ const num=el=>el.value===''?null:Number(el.value);
+ const t=num(g('t')),b=num(g('b')),o=num(g('o')),c=num(g('c')),e=num(g('e'));g('tv').textContent=t+'%';
+ const ok=v=>v!==null&&isFinite(v)&&v>=0;
+ if(![t,b,o].every(ok)){['r1','r2','r3','r4','r5'].forEach(i=>g(i).textContent='Check inputs');return}
+ const dp=b*t/100,rem=b-dp,pp=dp*o;
+ g('r1').textContent=f0(dp)+' kg';g('r2').textContent=f0(rem)+' kg';g('r3').textContent=f0(pp)+' kg';
+ g('r4').textContent=ok(c)?'RM '+f0(pp*c):'Not set';g('r4').style.color=ok(c)?'':'var(--mute)';g('r5').textContent=ok(e)?f1(pp/1000*e)+' tCO2e':'Enter factor';
+ g('vp').style.width=(b?dp/b*100:0)+'%';g('vp').textContent=t>=12?f0(dp)+' kg':'';g('vr').textContent=f0(rem)+' kg';}
+
+const render=()=>{
+ const sc=screens.find(x=>x.id===state.screen);const sub=state.sub[sc.id]||sc.states[0][0];
+ document.getElementById('tabs').innerHTML=screens.map(x=>`<a href="#${x.id}" aria-current="${x.id===sc.id}">${x.name}</a>`).join('');
+ document.getElementById('chips').innerHTML='<span>State:</span>'+sc.states.map(([k,l])=>`<button data-s="${k}" aria-pressed="${k===sub}">${l}</button>`).join('')+`<span style="margin-left:12px">View:</span><button data-p="1" aria-pressed="${state.phone}">Phone width</button>`;
+ document.getElementById('snav').innerHTML=screens.map(x=>`<a href="#${x.id}" class="${x.id===sc.id?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${ic[x.icon]}"/></svg>${x.name}</a>`).join('');
+ document.getElementById('app').classList.toggle('phone',state.phone);
+ const m=document.getElementById('main');
+ m.innerHTML=sc.id==='dashboard'?dashboard(sub):sc.id==='data-entry'?entry(sub):sc.id==='ai-advisor'?advisor(sub):simulator();
+ drawTrend();simRun();
+};
+const fromHash=()=>{const h=location.hash.slice(1);state.screen=screens.some(x=>x.id===h)?h:'dashboard';render()};
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+ if(b.dataset.s){state.sub[state.screen]=b.dataset.s;render()} else if(b.dataset.p){state.phone=!state.phone;render()}});
+document.addEventListener('input',ev=>{if(ev.target.closest('.sim'))simRun()});
+const ro=new ResizeObserver(()=>drawTrend());ro.observe(document.getElementById('main'));
+window.addEventListener('hashchange',fromHash);
+fromHash();
+}
+</script>
+</body>
+</html>
