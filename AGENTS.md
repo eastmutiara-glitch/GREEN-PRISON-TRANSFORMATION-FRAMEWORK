@@ -1,3 +1,17 @@
+# House rules: GREENPRISON AI
+
+- Read `brief.md` and `ARCHITECTURE.md` first. Anything out of scope stays out.
+- Discuss the approach and wait for the owner's OK before large or destructive changes.
+- All KPI and simulator maths lives in `lib/calculations.ts`, with tests. The AI never calculates KPIs.
+- Every sample figure is labelled demo data. Never present it as actual Kajang Prison results.
+- Every emissions factor is cited or labelled as an assumption.
+- Missing values stay `null`; never silently turn them into zero.
+- No inmate names, IDs or confidential records, ever.
+- API keys stay on the server. Never use `NEXT_PUBLIC_` for secrets.
+- No push, deploy or repository creation without the owner's OK.
+- One idea per commit; explain each change in plain English.
+- Before calling work done: `npm run typecheck`, `npm test` and `npm run build` pass.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
