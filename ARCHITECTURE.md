@@ -1,9 +1,10 @@
-# ARCHITECTURE.md — GREENPRISON AI (MVP v1)
+# ARCHITECTURE.md — GREENPRISON AI (MVP v1, with v1.1 planned)
 
-**Status:** Build tickets 1 to 10 are done and tested in a workspace. Release tickets 11 to 14 have not started. Nothing has been pushed or deployed.
-**Last updated:** 3 Dec 2026. Tickets and architecture aligned. Section 3 matches the built code.
+**Status:** v1 (browser storage) is built, reviewed (ticket 11) and pushed to GitHub (ticket 12). It has not been deployed. **v1.1 is planned:** a Neon Postgres database and staff sign-in with roles (section 15, tickets 14 to 18). No v1.1 code has been written yet.
+**Last updated:** 3 Dec 2026. Owner chose Neon for the database. Sections 1 to 10 describe v1 as built; section 15 describes what changes in v1.1.
 **Inputs:** `brief.md` (what we build), *Build With Me* chapters 2.2, 4.3, 4.4, 4.5 and 4.6 (how we build it), and the dashboard mockup (visual style only).
 **Rule for this document:** it places every item in the brief. It adds nothing the brief does not ask for. Gaps are listed in section 11.
+**Scope change (3 Dec 2026):** the owner chose Neon as the database. Brief section 2 lists "external databases", "user accounts, authentication and access roles" and "shared records across devices" as out of scope for v1. They are now **in scope for v1.1**. `brief.md` should be updated to match (decision D9).
 
 > This MVP shows that the idea is feasible. It is not approved for live prison operations. All figures in it are demonstration data or labelled assumptions.
 
@@ -306,6 +307,13 @@ Decisions recorded 3 Dec 2026, from the project owner's approval of the recommen
 | D2 | OpenAI model | **Deferred** until a live demo is planned | Live AI cannot be switched on until a model is chosen. Tickets 13 and 14 test with live AI off |
 | D3 | Independent code review | **Decided:** ChatGPT Codex if available, otherwise a fresh review session labelled as a weaker check | Ticket 11 |
 | D4 | GitHub repository | **Decided:** the owner's existing **public** repo `eastmutiara-glitch/GREEN-PRISON-TRANSFORMATION-FRAMEWORK` (replaces the earlier private-repo plan) | Ticket 12 pushes the code there. Anyone can read it, so it must never hold secrets or prison data |
+| D5 | Database | **Decided:** Neon Postgres, added through the Vercel integration, Singapore region | Tickets 14 to 18 |
+| D6 | Sign-in provider | **Open.** Recommended: Neon Auth (managed Better Auth). Fallback: Auth.js | Ticket 15 |
+| D7 | Sign-in method and accounts | **Open.** Recommended: email and password, accounts created by an admin, no public sign-up | Ticket 15 |
+| D8 | Department data approval | **Open, owner action.** Approval needed before any real (non-demo) Kajang data is entered | Entering real data; production use |
+| D9 | Update `brief.md` for v1.1 scope | **Open.** Recommended: yes, with a short v1.1 scope section | Ticket 14 |
+
+**D1 update for v1.1.** Once the database exists, AI request counts can live in Postgres (book 4.4: "rate limiting lives in the database"). Ticket 17 adds a per-user limit there, which is an effective limit. Live AI still stays off until D2 is decided and a spending cap is set.
 
 **D1. Rate limiting for live AI.** The brief requires effective server-side rate limits. The book (4.4) says counts must sit in shared storage, because Vercel runs many short-lived copies that share no memory. The built route has a per-instance limiter (5 requests per minute). That only slows down one runaway client and is **not** an effective public limit. Options:
 - **A (chosen):** live AI **off** on the public deployment (`AI_LIVE_ENABLED=false`). Switch it on only for a supervised demo, with an OpenAI spending cap. The brief explicitly allows this.
@@ -315,6 +323,16 @@ Decisions recorded 3 Dec 2026, from the project owner's approval of the recommen
 **D2. OpenAI model.** The model is read from `OPENAI_MODEL`. No model is fixed in the code. Choose one before live AI is switched on. I'll check the current OpenAI model list and recommend one when you're ready. Until then, tickets 13 and 14 test the AI Advisor with live AI off, using the labelled rule-based example.
 
 **D3. Independent code review (book 4.7).** The book wants a model from a different company, such as ChatGPT Codex, to review the diff. If you don't have one, a fresh review session is the fallback. It is a weaker check, and its report will say so.
+
+**D5. Database.** Neon serverless Postgres, created from Vercel's Neon integration so that `DATABASE_URL` is added to the Vercel project automatically. Region: **AWS Asia Pacific (Singapore)**, the closest Neon region to Kajang. The Vercel functions region is set to Singapore (`sin1`) as well, to keep the app close to the database. Neon's free plan is enough for the pilot. Check its storage and compute limits at setup.
+
+**D6. Sign-in provider.** *Recommended: Neon Auth*, Neon's managed version of the Better Auth library. Users and sessions are stored in the same Neon database (`neon_auth` schema), so they branch with the data, and *Build With Me* uses it too. Its Admin plugin is listed as supported, so admins can create users and set roles. Check before relying on it: it is offered only in AWS regions, so confirm it is available for a Singapore project, and some Better Auth plugins are not yet supported ([Neon Auth roadmap](https://neon.com/docs/auth/roadmap)). *Fallback: Auth.js* with a Drizzle adapter in the same database. It is more code to own, but it does not depend on Neon's auth service.
+
+**D7. Sign-in method.** Recommended: email and password. An admin creates each account, and there is no public sign-up page. Passwords are hashed by the auth library (book 3.7), sign-in attempts are rate-limited, and sessions use secure, HTTP-only cookies that other sites cannot use. Google sign-in is left out, because staff may not use personal Google accounts for work.
+
+**D8. Department data approval.** The app stores **aggregated operational figures only**: kilograms, ringgit and headcounts of newly trained inmates. There are no inmate names, IDs, photos or case details, and the schema has no columns for them. Even so, putting real Kajang Prison figures in a cloud database outside the Department's own systems may need approval from the Malaysia Prison Department, and may fall under government data-handling rules. Until that approval is in writing, the database holds **demonstration data only**, and the "Demo data" banner stays on.
+
+**D9. Brief.** `brief.md` still lists the database and sign-in as out of scope. Recommended: add a "v1.1 scope" section that records this change, so the brief, the architecture and the tickets agree.
 
 **D4. Repository.** On 3 Dec 2026 the owner chose the existing public repository `eastmutiara-glitch/GREEN-PRISON-TRANSFORMATION-FRAMEWORK` instead of a new private one. Because it is public, it may contain only code, synthetic demo data and documents. No API keys, `.env` files, inmate data or confidential records may ever go in it.
 
@@ -327,11 +345,12 @@ Decisions recorded 3 Dec 2026, from the project owner's approval of the recommen
 - **Storage tests:** corrupt JSON, wrong version, unavailable storage.
 - **Browser smoke test** (`npm run smoke`): 24 checks across the four pages, including add, edit, delete, reset, persistence, the simulator acceptance check, AI-off state, stale insight, 404 page and phone layout. Current result: 24/24 on the production build (local).
 - **Bundle check** (`npm run check:bundle`): fails if a secret reaches the browser.
-- **Checks on every ticket:** `tsc --noEmit` (strict), tests, `next build`. Current result: 36/36 unit tests and a passing build.
-- **User test (book 4.12, UAT):** one Food Management Officer uses the Vercel preview, unaided, to do three tasks: (1) record a day's food waste and recovery, (2) read the five KPIs and say what they show, (3) run a 30% prevention scenario. We note where they hesitate or get stuck. Every finding is fixed or answered before the MVP is called done. Only demo data is used, with no real prison records.
+- **Checks on every ticket:** `tsc --noEmit` (strict), tests, `next build`. Current result: 39/39 unit tests and a passing build (after ticket 11 fixes).
+- **v1.1 tests:** each server action and route is tested signed out (refused), with the wrong role (refused), and with the right role (allowed). Migrations are built from the committed SQL files on a fresh test database, and the seed script loads the 28 demo days.
+- **User test (book 4.12, UAT):** one Food Management Officer **signs in** to the Vercel preview and, unaided, does three tasks: (1) record a day's food waste and recovery, (2) read the five KPIs and say what they show, (3) run a 30% prevention scenario. We note where they hesitate or get stuck. Every finding is fixed or answered before the MVP is called done. Only demo data is used, with no real prison records.
 - **Definition of done** (book 4.3):
   - **For each ticket:** it works in the browser (screenshot), tests cover main and failure paths, inputs are validated, errors are helpful, there are no secrets, it is reviewed, and it has a clear commit.
-  - **For the MVP:** all of the above, plus the smoke test passes on the Vercel preview, and the user test (ticket 14) is done with its findings fixed or answered.
+  - **For the MVP:** all of the above, plus the smoke test passes on the Vercel preview, and the user test (ticket 19) is done with its findings fixed or answered.
 
 ## 13. Deployment
 
@@ -344,6 +363,11 @@ Environment variables:
 | `OPENAI_API_KEY` | Vercel (server) | none |
 | `OPENAI_MODEL` | Vercel (server) | see D2 |
 | `AI_LIVE_ENABLED` | Vercel (server) | `false` |
+| `DATABASE_URL` | Vercel (server), added by the Neon integration | pooled connection string, never in code or Git |
+| `DATABASE_URL_UNPOOLED` | Vercel (server), added by the Neon integration | used only by migrations |
+| Neon Auth variables (names from Neon's setup page) | Vercel (server) | set at ticket 15 |
+
+With the Neon integration, each Vercel preview can get its own **Neon branch**, so previews never touch production data (book 4.11). Migrations are generated as SQL files (`drizzle-kit generate`), reviewed, and rehearsed on a branch. **Never use `drizzle-kit push`.** The owner applies migrations to production; the coding agent never holds the production connection string.
 
 ## 14. Tickets
 
@@ -362,16 +386,75 @@ Environment variables:
 | 9 | AI Advisor + protected route | Done |
 | 10 | README, smoke test, bundle check | Done |
 
-### Release tickets (next, in order)
+### Release and v1.1 tickets (in order)
 
-| # | Ticket | Acceptance criteria | Needs |
-| --- | --- | --- | --- |
-| 11 | Independent code review | The reviewer gets the diff, brief.md and ARCHITECTURE.md. Every finding is fixed or answered in writing, then reviewed again until clean | D3 |
-| 12 | GitHub repository | Full history pushed to the owner's public repo, no secrets or prison data in the repo, `.env.example` present | D4 |
-| 13 | Vercel preview deploy + smoke test | Repo imported to Vercel with `AI_LIVE_ENABLED=false`, preview URL opens on a laptop and a phone, `npm run smoke` passes 24/24 against the preview, a deliberate error appears in Vercel logs | Ticket 12 |
-| 14 | User test with a Food Management Officer | The three tasks in section 12 are done on the preview, and the findings are written down | Ticket 13 |
-| 14a | Fixes from the user test | Each finding is fixed, or the decision not to fix it is recorded. The smoke test passes again | Ticket 14 |
+v1 goes online first in its browser-storage form, so the mockups and current screens can be shared quickly. The database and sign-in follow. The officer user test runs on v1.1, because that is the version they would really use.
 
-Production deployment comes after ticket 14a, and **only with your approval**. Live AI stays off until D1 and D2 are settled.
+| # | Ticket | Acceptance criteria | Needs | Status |
+| --- | --- | --- | --- | --- |
+| 11 | Independent code review | Reviewer gets the code and spec cold. Every finding is fixed or answered | D3 | Done (fresh-session review, a weaker same-vendor check) |
+| 12 | GitHub repository | Full history pushed, no secrets or prison data, `.env.example` present | D4 | Done |
+| 13 | Vercel preview of v1 + smoke test | Imported to Vercel with `AI_LIVE_ENABLED=false`. Opens on laptop and phone. Smoke test 24/24 on the preview. A deliberate error appears in Vercel logs. Mockups load at `/mockups/index.html` | Ticket 12; owner imports to Vercel | Next |
+| 14 | Neon database set up | Neon added through the Vercel integration in Singapore. `DATABASE_URL` set on Vercel only. Drizzle installed. Schema (section 15) as the first generated migration, reviewed. Seed script loads the 28 demo days, marked demo. Preview deployments use Neon branches. brief.md updated (D9) | D5, D9 | Not started |
+| 15 | Staff sign-in with roles | Sign-in page, and no public sign-up. Admin creates accounts and sets roles (officer, director, admin). Every page and server action checks the session and the role on the server. Sign-in attempts are rate-limited. Signed-out users are sent to sign-in | D6, D7 | Not started |
+| 16 | Records move to the database | Data Entry and the Dashboard read and write Postgres through server actions. Zod runs on the server. Officer or admin role is needed to write. One record per date is enforced by a unique constraint. Every change records who made it and when. "Reset to demo data" is admin-only and only affects demo rows. localStorage is no longer used for records | Tickets 14, 15 | Not started |
+| 17 | Insights and AI limits in the database | The latest insight is stored in Postgres and shared by all staff, with stale detection kept. A per-user AI request count is kept in Postgres (closes D1's gap). Live AI still off until D2 | Ticket 16 | Not started |
+| 18 | v1.1 hardening and review | Security checklist (4.4) re-run for sign-in, roles and database. Role tests for every route. Smoke test updated to sign in and passes on a preview. Independent review, with findings fixed | Ticket 17, D3 | Not started |
+| 19 | User test with a Food Management Officer | The officer signs in and does the three tasks in section 12 on the v1.1 preview. Findings are written down | Ticket 18 | Not started |
+| 19a | Fixes from the user test | Each finding is fixed, or the decision not to is recorded. Smoke test passes again | Ticket 19 | Not started |
+
+Production deployment comes after ticket 19a, and **only with your approval**. Real Kajang data waits for D8. Live AI stays off until D2 is decided.
 
 The app should work after every ticket.
+
+---
+
+## 15. v1.1: Neon database and staff sign-in
+
+### 15.1 What changes
+
+```
+BROWSER (untrusted)                SERVER (Vercel, Singapore)                    NEON (Singapore)
+pages, forms, charts  ── request ─►  session check (Neon Auth)  ─────────────►   neon_auth schema (users, sessions)
+                                    role check (officer/director/admin)
+                                    Zod validation
+                                    Drizzle queries (values sent separately) ─►  app tables (below)
+                                    calculations.ts (unchanged)
+                                    AI route + DB rate limit ──► OpenAI
+```
+
+- **Unchanged:** `lib/calculations.ts`, the KPI definitions, the simulator, the Zod rules, the page designs and the labelling rules.
+- **Replaced:** `lib/storage.ts` and the browser store. Records come from the server instead. The browser keeps only small view preferences, such as the selected date range.
+- **New:** `db/schema.ts`, `db/migrations/*.sql`, `db/seed.ts`, `lib/auth.ts`, server actions in `app/**/actions.ts`, and a sign-in page.
+
+### 15.2 Roles (book 3.6)
+
+There is one institution, Penjara Kajang, so there are no ownership checks across institutions. Access depends on role.
+
+| Action | Officer | Director | Admin |
+| --- | --- | --- | --- |
+| View dashboard, simulator | Yes | Yes | Yes |
+| Add, edit, delete daily records | Yes | No | Yes |
+| Generate AI insights | Yes | Yes | Yes |
+| Reset demo data | No | No | Yes |
+| Create users, set roles | No | No | Yes |
+
+Every check runs on the server, in each server action and route, never only in the page (book 2.2).
+
+### 15.3 Schema (draft, Drizzle, for review in ticket 14)
+
+| Table | Columns | Rules |
+| --- | --- | --- |
+| `daily_records` | `id`, `record_date` (date, **unique**), `vegetable_prep_kg`, `fish_prep_kg`, `rice_kg`, `leftover_veg_kg`, `composted_kg`, `other_food_recovery_kg` (numeric(10,1), ≥ 0), `recyclables_kg` (nullable), `avoided_expenditure_sen`, `intervention_cost_sen` (integer sen, nullable), `newly_trained_inmates` (integer, nullable), `is_demo` (boolean), `created_by`, `updated_by` (user id), `created_at`, `updated_at` | Check constraints: values ≥ 0; recovery ≤ total food waste. Money is stored as whole sen, never as a floating-point number (book 1.4, 3.2) |
+| `insights` | `id`, `source` (live-ai / rule-based-example), `question`, `findings`, `recommendations`, `limitations` (JSON text arrays), `data_fingerprint`, `period_from`, `period_to`, `created_by`, `created_at` | Latest row is shown. AI text is stored and shown as plain text |
+| `ai_requests` | `user_id`, `created_at` | Counted per user per hour for the rate limit (ticket 17) |
+| `user_roles` (only if Neon Auth's admin roles are not enough) | `user_id`, `role` (officer / director / admin) | One role per user |
+
+There are no inmate tables, no name columns and no ID-number columns. Training is one aggregate number per day.
+
+### 15.4 Data rules
+
+- **Aggregated data only.** Kilograms, ringgit and headcounts. Never inmate names, IDs, photos or case details (D8).
+- **Demo data stays marked.** Seeded rows have `is_demo = true`, and the banner stays until real data is approved and entered.
+- **Backups:** know Neon's restore window for the chosen plan before entering anything real (book 3.8). Branch before every migration (book 4.11).
+- **Secrets:** `DATABASE_URL` and auth secrets live only in Vercel and local `.env.local`. They are never in Git, the browser, or the coding agent's reach for production (book 3.8, 4.11).

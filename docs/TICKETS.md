@@ -19,14 +19,21 @@ Each ticket follows *Build With Me* 4.6: one outcome, acceptance criteria, what 
 | 9 | Director gets advice | Server route off unless configured; preset questions only; size and shape checks; safe errors; labelled rule-based example | Free-text chat | Aggregated metrics only | Cost and misuse: D1 option A | Done |
 | 10 | Anyone can run and check it | README, browser smoke test, bundle secret check | Deployment | None | Low | Done |
 
-## Release tickets
+## Release and v1.1 tickets
 
-| # | Outcome | Acceptance criteria | Needs | Status |
-| --- | --- | --- | --- | --- |
-| 11 | Code checked by an independent reviewer | Reviewer gets the code and spec cold; every finding fixed or answered | D3 | Done (fresh-session review, weaker same-vendor check; see [`docs/reviews/ticket-11-code-review.md`](reviews/ticket-11-code-review.md)). Codex review can be added |
-| 12 | Code safely stored on GitHub | Full history pushed to the owner's public repo `GREEN-PRISON-TRANSFORMATION-FRAMEWORK`; no secrets or prison data; `.env.example` present | D4 | Done |
-| 13 | Preview online and checked | Imported to Vercel with `AI_LIVE_ENABLED=false`; opens on laptop and phone; smoke test 24/24 on the preview; a deliberate error reaches Vercel logs | Ticket 12 | Not started |
-| 14 | Real officer can use it | A Food Management Officer does three tasks on the preview (record a day, explain the five KPIs, run a 30% scenario); findings written down | Ticket 13 | Not started |
-| 14a | Officer's findings handled | Each finding fixed or a decision recorded; smoke test passes again | Ticket 14 | Not started |
+v1 goes online first, still using browser storage. Then the database (Neon) and staff sign-in are added (v1.1, see ARCHITECTURE.md section 15). The officer user test runs on v1.1, because that is the version they would really use. Open decisions are listed in ARCHITECTURE.md section 11.
 
-Production deployment comes after 14a, and only with the owner's approval. Live AI stays off until a model is chosen (D2) and a supervised demo is planned (D1).
+| # | Outcome | Acceptance criteria | Out of scope | Data touched | Risk | Needs | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 11 | Code checked by an independent reviewer | Reviewer reads code and spec cold; every finding fixed or answered | — | — | Same-vendor review is weaker | D3 | Done ([report](reviews/ticket-11-code-review.md)) |
+| 12 | Code stored on GitHub | Full history pushed to the owner's public repo; no secrets or prison data; `.env.example` present | — | — | Public repo: nothing sensitive may be added | D4 | Done |
+| 13 | v1 online for review | Vercel preview with `AI_LIVE_ENABLED=false`; laptop and phone; smoke test 24/24; a deliberate error reaches Vercel logs; mockups at `/mockups/index.html` | Database, sign-in | None (browser storage) | Mistaken for live system: demo banner | Owner imports repo to Vercel | Next |
+| 14 | Database ready | Neon via Vercel integration (Singapore); `DATABASE_URL` only on Vercel; Drizzle schema as first generated, reviewed migration; seed loads 28 demo days marked demo; previews use Neon branches; brief.md updated | Moving pages to the database | New tables, demo rows | Secret leak; wrong schema: review before migrate, never `drizzle-kit push` | D5, D9 | Not started |
+| 15 | Only staff can get in | Sign-in page, no public sign-up; admin creates users and roles (officer, director, admin); every page and action checks session and role on the server; sign-in attempts rate-limited | Password reset by email unless the provider includes it | Users, sessions | Broken access control: role tests on every route | D6, D7 | Not started |
+| 16 | Records shared across devices | Data Entry and Dashboard use Postgres via server actions; Zod on the server; write needs officer or admin; unique date constraint; who and when recorded on each change; demo reset admin-only and demo rows only | Bulk import, other institutions | `daily_records` | Data loss: branch before migrations, confirm deletes | Tickets 14, 15 | Not started |
+| 17 | Insights shared, AI use limited | Latest insight stored in Postgres with stale detection; per-user AI request limit counted in Postgres | Choosing the model (D2) | `insights`, `ai_requests` | AI cost: limit plus spending cap; live AI off until D2 | Ticket 16 | Not started |
+| 18 | v1.1 is safe to test | Security checklist re-run; role tests for every route; smoke test signs in and passes on a preview; independent review fixed | New features | — | — | Ticket 17, D3 | Not started |
+| 19 | Real officer can use it | A Food Management Officer signs in and does three tasks on the v1.1 preview (record a day, explain the five KPIs, run a 30% scenario); findings written down | Real prison data | Demo data only | — | Ticket 18 | Not started |
+| 19a | Officer's findings handled | Each finding fixed or a decision recorded; smoke test passes again | — | — | — | Ticket 19 | Not started |
+
+Production deployment comes after 19a, and only with the owner's approval. Real Kajang data waits for written Department approval (D8). Live AI stays off until a model is chosen (D2).
