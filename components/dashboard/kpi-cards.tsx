@@ -54,8 +54,18 @@ export function KpiCards({ records }: { records: DailyRecord[] }) {
   const em = emissionsAvoidedT(records, DEFAULT_EMISSIONS_FACTOR_T_PER_T);
   const trained = inmatesTrained(records);
   const noData = "No records in this range";
+  const demoCount = records.filter((r) => r.isDemo).length;
 
   return (
+    <>
+    {demoCount > 0 && (
+      <p className="mb-2 text-sm text-gold-dark">
+        <span className="rounded-full bg-gold-light px-2 py-0.5 font-semibold">Demo data</span>{" "}
+        {demoCount === records.length
+          ? "All figures below come from synthetic demonstration records."
+          : `${demoCount} of ${records.length} records in this range are synthetic demonstration records.`}
+      </p>
+    )}
     <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
       <Kpi
         tone="bg-emerald"
@@ -86,7 +96,6 @@ export function KpiCards({ records }: { records: DailyRecord[] }) {
                 ? "Net cost: intervention costs exceed avoided spend"
                 : "Documented avoided spend − intervention costs"
         }
-        tag="Demo figures"
         how="Documented avoided expenditure minus incremental intervention costs. N/A if any day in range is missing either value. A negative result is a net cost."
       />
       <Kpi
@@ -106,5 +115,6 @@ export function KpiCards({ records }: { records: DailyRecord[] }) {
         how="Sum of newly trained inmates recorded in the range. Officers make sure each person is counted once in the pilot."
       />
     </div>
+    </>
   );
 }

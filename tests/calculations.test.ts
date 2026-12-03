@@ -46,6 +46,7 @@ describe("simulator", () => {
   it("rejects missing or invalid required inputs", () => {
     expect(simulate({ targetPct: null, baselineDailyKg: 760, operatingDays: 365, avoidableCostPerKgRm: null, emissionsFactor: 1.2 })).toBeNull();
     expect(simulate({ targetPct: 120, baselineDailyKg: 760, operatingDays: 365, avoidableCostPerKgRm: null, emissionsFactor: 1.2 })).toBeNull();
+    expect(simulate({ targetPct: 30, baselineDailyKg: 760, operatingDays: 365.5, avoidableCostPerKgRm: null, emissionsFactor: 1.2 })).toBeNull();
     expect(simulate({ targetPct: 30, baselineDailyKg: -1, operatingDays: 365, avoidableCostPerKgRm: null, emissionsFactor: 1.2 })).toBeNull();
   });
 });

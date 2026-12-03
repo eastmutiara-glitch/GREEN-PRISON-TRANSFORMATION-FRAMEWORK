@@ -5,6 +5,44 @@ import { INSIGHT_JSON_SCHEMA, insightRequestSchema, PRESET_QUESTIONS, type Insig
 import type { Insight } from "./types";
 
 export const MAX_BODY_BYTES = 16 * 1024;
+
+/** Reads the body as a stream and stops once it exceeds the byte limit. null = too large or unreadable. */
+async function readLimited(req: Request, limit: number): Promise<string | null> {
+  if (!req.body) return "";
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > limit) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  }
+  const all = new Uint8Array(size);
+  let off = 0;
+  for (const c of chunks) {
+    all.set(c, off);
+    off += c.byteLength;
+  }
+  return new TextDecoder().decode(all);
+}
+
+/** Keeps a usable model answer within display limits instead of failing it. */
+function trimInsight(v: unknown): unknown {
+  if (!v || typeof v !== "object") return v;
+  const o = v as Record<string, unknown>;
+  const fix = (a: unknown) =>
+    Array.isArray(a) ? a.slice(0, 6).map((x) => (typeof x === "string" ? x.slice(0, 600) : x)) : a;
+  return { findings: fix(o.findings), recommendations: fix(o.recommendations), limitations: fix(o.limitations) };
+}
 const MAX_OUTPUT_TOKENS = 900;
 
 const SYSTEM_PROMPT = `You are a sustainability advisor for a Malaysian prison food-waste pilot (Penjara Kajang).
@@ -61,13 +99,8 @@ export async function handleInsights(req: Request, deps: Deps): Promise<Response
 
   const declared = Number(req.headers.get("content-length") ?? "0");
   if (declared > MAX_BODY_BYTES) return json(400, { code: "BAD_REQUEST", message: "The request could not be processed." });
-  let raw: string;
-  try {
-    raw = await req.text();
-  } catch {
-    return json(400, { code: "BAD_REQUEST", message: "The request could not be processed." });
-  }
-  if (raw.length > MAX_BODY_BYTES) return json(400, { code: "BAD_REQUEST", message: "The request could not be processed." });
+  const raw = await readLimited(req, MAX_BODY_BYTES);
+  if (raw === null) return json(400, { code: "BAD_REQUEST", message: "The request could not be processed." });
 
   let parsed: InsightRequest;
   try {
@@ -95,7 +128,7 @@ export async function handleInsights(req: Request, deps: Deps): Promise<Response
 
   let insight: Insight;
   try {
-    const checked = insightSchema.safeParse(JSON.parse(text));
+    const checked = insightSchema.safeParse(trimInsight(JSON.parse(text)));
     if (!checked.success) throw new Error(checked.error.message);
     insight = checked.data;
   } catch (err) {

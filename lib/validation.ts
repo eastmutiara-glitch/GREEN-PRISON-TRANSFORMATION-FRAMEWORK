@@ -76,11 +76,16 @@ export const savedInsightSchema = insightSchema.extend({
   createdAt: z.string(),
   dataFingerprint: z.string(),
   question: z.enum(["top-category", "vs-baseline", "priorities"]).nullable(),
+  periodFrom: z.string().nullable().optional(),
+  periodTo: z.string().nullable().optional(),
 });
 
 export const storedStateSchema = z.object({
   schemaVersion: z.literal(1),
-  records: z.array(dailyRecordSchema),
+  records: z.array(dailyRecordSchema).refine(
+    (rs) => new Set(rs.map((r) => r.date)).size === rs.length,
+    "Saved data has more than one record for a date.",
+  ),
   lastInsight: savedInsightSchema.nullable(),
 });
 

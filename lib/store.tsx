@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { browserStore, demoState, loadState, saveState, type LoadNotice } from "./storage";
 import type { RecordInput } from "./validation";
 import type { DailyRecord, SavedInsight, StoredState } from "./types";
@@ -44,13 +44,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setReady(true);
   }, []);
 
+  const dirty = useRef(false);
   const commit = useCallback((next: (s: StoredState) => StoredState) => {
-    setState((prev) => {
-      const s = next(prev);
-      setSaveFailed(!saveState(browserStore(), s));
-      return s;
-    });
+    dirty.current = true;
+    setState(next);
   }, []);
+
+  // Save after each change (not inside the state updater, which must stay pure).
+  useEffect(() => {
+    if (!dirty.current) return;
+    dirty.current = false;
+    const ok = saveState(browserStore(), state);
+    setSaveFailed(!ok);
+  }, [state]);
 
   const value = useMemo<StoreValue>(
     () => ({

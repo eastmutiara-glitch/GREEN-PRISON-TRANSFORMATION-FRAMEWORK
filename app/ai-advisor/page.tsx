@@ -41,7 +41,15 @@ export default function AdvisorPage() {
   const stale = lastInsight !== null && lastInsight.dataFingerprint !== fp;
 
   function save(source: SavedInsight["source"], insight: { findings: string[]; recommendations: string[]; limitations: string[] }) {
-    setInsight({ ...insight, source, createdAt: new Date().toISOString(), dataFingerprint: fp, question });
+    setInsight({
+      ...insight,
+      source,
+      createdAt: new Date().toISOString(),
+      dataFingerprint: fp,
+      question,
+      periodFrom: metrics?.periodFrom ?? null,
+      periodTo: metrics?.periodTo ?? null,
+    });
   }
 
   function showExample() {
@@ -170,11 +178,14 @@ export default function AdvisorPage() {
           <div className="flex flex-wrap items-center gap-2">
             <CardTitle>{lastInsight.source === "live-ai" ? "Insights" : "Example insights"}</CardTitle>
             <Badge variant={lastInsight.source === "live-ai" ? "live" : "example"}>
-              {lastInsight.source === "live-ai" ? "Live AI · demo data" : "Rule-based example · not AI"}
+              {lastInsight.source === "live-ai" ? "Live AI" : "Rule-based example · not AI"}
             </Badge>
           </div>
           <CardDescription>
             Generated {fmtDateTime(lastInsight.createdAt)}
+            {lastInsight.periodFrom && lastInsight.periodTo
+              ? ` · Based on all records, ${fmtDate(lastInsight.periodFrom)} to ${fmtDate(lastInsight.periodTo)}`
+              : ""}
             {lastInsight.question ? ` · Question: ${PRESET_QUESTIONS[lastInsight.question]}` : ""}
           </CardDescription>
           {stale && (

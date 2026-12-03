@@ -35,6 +35,25 @@ export function WasteTrendChart({ records }: { records: DailyRecord[] }) {
           <Line type="monotone" dataKey="total" stroke="#13804f" strokeWidth={2.5} dot={data.length <= 14} isAnimationActive={false} />
         </LineChart>
       </ResponsiveContainer>
+      <div className="sr-only">
+      <table>
+        <caption>Daily food waste in kg</caption>
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Food waste (kg)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.map((d) => (
+            <tr key={d.date}>
+              <td>{fmtDate(d.date)}</td>
+              <td>{fmtNum(d.total)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      </div>
     </figure>
   );
 }

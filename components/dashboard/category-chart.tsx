@@ -22,6 +22,9 @@ export function CategoryChart({ records }: { records: DailyRecord[] }) {
             </Bar>
           </BarChart>
         </ResponsiveContainer>
+        <figcaption className="sr-only">
+          {data.map((d) => `${d.name}: ${fmtNum(d.kg)} kg`).join("; ")}
+        </figcaption>
       </figure>
       {sum > 0 && (
         <p className="text-[13px] text-muted">

@@ -37,6 +37,11 @@ export function DateRangeFilter({
             <Label htmlFor="to">To</Label>
             <Input id="to" type="date" value={custom.to ?? ""} onChange={(e) => onCustom({ ...custom, to: e.target.value || null })} />
           </div>
+          {custom.from && custom.to && custom.from > custom.to && (
+            <p role="alert" className="basis-full text-[13px] text-danger">
+              The From date is after the To date. Swap them to see records.
+            </p>
+          )}
         </>
       )}
     </div>

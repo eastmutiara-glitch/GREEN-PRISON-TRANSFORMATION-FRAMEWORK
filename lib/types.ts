@@ -39,6 +39,9 @@ export interface SavedInsight extends Insight {
   createdAt: string;
   dataFingerprint: string;
   question: PresetQuestionId | null;
+  /** Period of the records the insight was based on. */
+  periodFrom?: string | null;
+  periodTo?: string | null;
 }
 
 export interface StoredState {

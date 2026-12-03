@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { fingerprint } from "@/lib/fingerprint";
-import { fmtDateTime } from "@/lib/format";
+import { fmtDate, fmtDateTime } from "@/lib/format";
 import { useStore } from "@/lib/store";
 
 export function InsightPanel() {
@@ -26,9 +26,15 @@ export function InsightPanel() {
     <Card>
       <div className="flex flex-wrap items-center gap-2">
         <CardTitle>Latest insight</CardTitle>
-        <Badge variant={live ? "live" : "example"}>{live ? "Live AI · demo data" : "Rule-based example · not AI"}</Badge>
+        <Badge variant={live ? "live" : "example"}>{live ? "Live AI" : "Rule-based example · not AI"}</Badge>
+        {records.some((r) => r.isDemo) && <Badge variant="demo">Uses demo data</Badge>}
       </div>
-      <CardDescription>Generated {fmtDateTime(lastInsight.createdAt)}</CardDescription>
+      <CardDescription>
+        Generated {fmtDateTime(lastInsight.createdAt)}
+        {lastInsight.periodFrom && lastInsight.periodTo
+          ? `. Based on all records, ${fmtDate(lastInsight.periodFrom)} to ${fmtDate(lastInsight.periodTo)}, which may differ from the date range above.`
+          : ""}
+      </CardDescription>
       {stale && (
         <p className="my-2 rounded-lg border border-amber-200 bg-gold-light px-3 py-2 text-sm text-gold-dark">
           <strong>Out of date.</strong> Records changed after this insight was generated.

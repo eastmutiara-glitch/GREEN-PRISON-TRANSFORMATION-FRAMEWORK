@@ -43,7 +43,7 @@ npm run dev                  # open http://localhost:3000
 | `OPENAI_API_KEY` | Server only | none | OpenAI key. Never commit it and never prefix it with `NEXT_PUBLIC_` |
 | `OPENAI_MODEL` | Server only | none | The OpenAI model id to use |
 
-**Live AI is off by default.** This MVP has no database, so it cannot enforce a reliable rate limit across Vercel's many server instances (see ARCHITECTURE.md, decision D1). Switch live AI on only for a supervised demo, and set a monthly spending limit in your OpenAI account first.
+**Live AI is off by default. Do not set `AI_LIVE_ENABLED=true` on the public Vercel deployment.** This MVP has no database, so it cannot enforce a reliable rate limit across Vercel's many server instances (see ARCHITECTURE.md, decision D1). Switch live AI on only for a supervised demo, and set a monthly spending limit in your OpenAI account first.
 
 ## Reset the demo
 

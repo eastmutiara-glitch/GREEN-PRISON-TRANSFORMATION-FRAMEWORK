@@ -32,6 +32,20 @@ describe("POST /api/insights", () => {
     const res = await handleInsights(post("x".repeat(20_000)), { env: on, callModel: okModel });
     expect(res.status).toBe(400);
   });
+  it("rejects an oversized streamed body with no content-length", async () => {
+    const big = new TextEncoder().encode("x".repeat(20_000));
+    const body = new ReadableStream({ start(c) { c.enqueue(big); c.close(); } });
+    const req = new Request("http://x/api/insights", { method: "POST", body, duplex: "half" } as RequestInit);
+    expect((await handleInsights(req, { env: on, callModel: okModel })).status).toBe(400);
+  });
+  it("trims an over-long but usable model answer instead of failing", async () => {
+    const long = async () => JSON.stringify({ findings: Array(8).fill("f".repeat(700)), recommendations: ["b"], limitations: ["c"] });
+    const res = await handleInsights(post(good), { env: on, callModel: long });
+    expect(res.status).toBe(200);
+    const { insight } = await res.json();
+    expect(insight.findings).toHaveLength(6);
+    expect(insight.findings[0]).toHaveLength(600);
+  });
   it("returns a validated insight", async () => {
     const res = await handleInsights(post(good), { env: on, callModel: okModel });
     expect(res.status).toBe(200);

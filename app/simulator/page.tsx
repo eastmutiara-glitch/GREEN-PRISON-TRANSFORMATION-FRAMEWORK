@@ -19,9 +19,9 @@ const DEFAULTS: Record<Key, string> = {
 };
 
 const parse = (s: string): number | null => (s.trim() === "" ? null : Number(s));
-const bad = (s: string, max?: number) => {
+const bad = (s: string, max?: number, whole = false) => {
   const n = parse(s);
-  return n !== null && (!Number.isFinite(n) || n < 0 || (max !== undefined && n > max));
+  return n !== null && (!Number.isFinite(n) || n < 0 || (max !== undefined && n > max) || (whole && !Number.isInteger(n)));
 };
 
 export default function SimulatorPage() {
@@ -37,7 +37,12 @@ export default function SimulatorPage() {
   const baseline = parse(v.baselineDailyKg) ?? 0;
   const pct = r && baseline > 0 ? (r.dailyPreventedKg / baseline) * 100 : 0;
 
-  const field = (k: Key, label: string, hint: string, opts: { max?: number; step?: string; placeholder?: string } = {}) => (
+  const field = (
+    k: Key,
+    label: string,
+    hint: string,
+    opts: { max?: number; step?: string; placeholder?: string; whole?: boolean } = {},
+  ) => (
     <div>
       <Label htmlFor={k}>{label}</Label>
       <Input
@@ -50,11 +55,15 @@ export default function SimulatorPage() {
         placeholder={opts.placeholder}
         value={v[k]}
         onChange={set(k)}
-        aria-invalid={bad(v[k], opts.max) || undefined}
+        aria-invalid={bad(v[k], opts.max, opts.whole) || undefined}
         aria-describedby={`${k}-hint`}
       />
-      <p id={`${k}-hint`} className={`mt-1 text-[13px] ${bad(v[k], opts.max) ? "text-danger" : "text-muted"}`}>
-        {bad(v[k], opts.max) ? `Enter a number from 0${opts.max !== undefined ? ` to ${opts.max}` : ""}.` : hint}
+      <p id={`${k}-hint`} className={`mt-1 text-[13px] ${bad(v[k], opts.max, opts.whole) ? "text-danger" : "text-muted"}`}>
+        {bad(v[k], opts.max, opts.whole)
+          ? opts.whole
+            ? "Enter a whole number of 0 or more."
+            : `Enter a number from 0${opts.max !== undefined ? ` to ${opts.max}` : ""}.`
+          : hint}
       </p>
     </div>
   );
@@ -83,7 +92,7 @@ export default function SimulatorPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             {field("targetPct", "Target (%)", "0 to 100.", { max: 100 })}
             {field("baselineDailyKg", "Baseline daily waste (kg)", "Preliminary 760 kg/day, subject to validation.")}
-            {field("operatingDays", "Operating days", "For example 365 for a year.", { step: "1" })}
+            {field("operatingDays", "Operating days", "Whole days, for example 365 for a year.", { step: "1", whole: true })}
             {field("avoidableCostPerKgRm", "Avoidable cost per kg (RM)", "Assumption. Leave blank until you have a figure.", { placeholder: "Not set" })}
             {field("emissionsFactor", "Landfill emissions factor (tCO2e/t)", "Illustrative, unvalidated assumption.")}
           </div>
@@ -99,7 +108,7 @@ export default function SimulatorPage() {
         <Card aria-live="polite">
           <CardTitle>Scenario result</CardTitle>
           {!r ? (
-            <p className="mt-3 text-danger">Enter a target from 0 to 100, a baseline and operating days to see results.</p>
+            <p className="mt-3 text-danger">Enter a target from 0 to 100, a baseline, and a whole number of operating days to see results.</p>
           ) : (
             <>
               <CardDescription>Daily waste prevented</CardDescription>

@@ -117,7 +117,13 @@ const valid = (v: number | null): v is number => v !== null && Number.isFinite(v
 
 /** Simulator formulas from brief section 4. null if a required input is missing or invalid. */
 export function simulate(i: SimulatorInputs): SimulatorResult | null {
-  if (!valid(i.targetPct) || i.targetPct > 100 || !valid(i.baselineDailyKg) || !valid(i.operatingDays))
+  if (
+    !valid(i.targetPct) ||
+    i.targetPct > 100 ||
+    !valid(i.baselineDailyKg) ||
+    !valid(i.operatingDays) ||
+    !Number.isInteger(i.operatingDays)
+  )
     return null;
   const dailyPreventedKg = (i.baselineDailyKg * i.targetPct) / 100;
   const periodPreventedKg = dailyPreventedKg * i.operatingDays;

@@ -39,6 +39,11 @@ describe("storage", () => {
     const s = fakeStore({ [STORAGE_KEY]: JSON.stringify({ schemaVersion: 99, records: [] }) });
     expect(loadState(s).notice).toBe("replaced-invalid");
   });
+  it("treats two records on one date as invalid saved data", () => {
+    const first = loadState(fakeStore()).state;
+    const dup = { ...first, records: [...first.records, { ...first.records[0], id: "copy" }] };
+    expect(loadState(fakeStore({ [STORAGE_KEY]: JSON.stringify(dup) })).notice).toBe("replaced-invalid");
+  });
   it("works in memory when storage is unavailable", () => {
     expect(loadState(null).notice).toBe("storage-unavailable");
     expect(loadState(fakeStore({}, true)).notice).toBe("storage-unavailable");
