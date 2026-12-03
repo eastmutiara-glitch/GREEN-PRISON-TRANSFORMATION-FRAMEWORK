@@ -1,0 +1,36 @@
+"use client";
+
+import { useState } from "react";
+import { PageHeader } from "@/components/layout/page-header";
+import { RecordForm } from "@/components/data-entry/record-form";
+import { RecordTable } from "@/components/data-entry/record-table";
+import { LoadingBlock } from "@/components/loading";
+import { useStore } from "@/lib/store";
+import type { DailyRecord } from "@/lib/types";
+
+export default function DataEntryPage() {
+  const { ready } = useStore();
+  const [editing, setEditing] = useState<DailyRecord | null>(null);
+  return (
+    <>
+      <PageHeader title="Data entry" description="Record daily food waste, recovery and green-skills training" />
+      {!ready ? (
+        <LoadingBlock />
+      ) : (
+        <div className="grid items-start gap-3 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+          <RecordForm
+            key={editing?.id ?? "new"}
+            editing={editing}
+            onDone={() => setEditing(null)}
+          />
+          <RecordTable
+            onEdit={(r) => {
+              setEditing(r);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          />
+        </div>
+      )}
+    </>
+  );
+}
