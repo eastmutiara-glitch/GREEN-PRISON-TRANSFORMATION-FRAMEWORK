@@ -305,7 +305,7 @@ Decisions recorded 3 Dec 2026, from the project owner's approval of the recommen
 | D1 | Rate limiting for live AI | **Decided: option A** | Live AI stays off on the public site. Switch it on only for a supervised demo, with an OpenAI spending cap set first |
 | D2 | OpenAI model | **Deferred** until a live demo is planned | Live AI cannot be switched on until a model is chosen. Tickets 13 and 14 test with live AI off |
 | D3 | Independent code review | **Decided:** ChatGPT Codex if available, otherwise a fresh review session labelled as a weaker check | Ticket 11 |
-| D4 | Private GitHub repository | **Approved** | Ticket 12 creates the private repo and pushes the code |
+| D4 | GitHub repository | **Decided:** the owner's existing **public** repo `eastmutiara-glitch/GREEN-PRISON-TRANSFORMATION-FRAMEWORK` (replaces the earlier private-repo plan) | Ticket 12 pushes the code there. Anyone can read it, so it must never hold secrets or prison data |
 
 **D1. Rate limiting for live AI.** The brief requires effective server-side rate limits. The book (4.4) says counts must sit in shared storage, because Vercel runs many short-lived copies that share no memory. The built route has a per-instance limiter (5 requests per minute). That only slows down one runaway client and is **not** an effective public limit. Options:
 - **A (chosen):** live AI **off** on the public deployment (`AI_LIVE_ENABLED=false`). Switch it on only for a supervised demo, with an OpenAI spending cap. The brief explicitly allows this.
@@ -316,7 +316,7 @@ Decisions recorded 3 Dec 2026, from the project owner's approval of the recommen
 
 **D3. Independent code review (book 4.7).** The book wants a model from a different company, such as ChatGPT Codex, to review the diff. If you don't have one, a fresh review session is the fallback. It is a weaker check, and its report will say so.
 
-**D4. Repository.** GitHub access works for reading as `eastmutiara-glitch`. A private repository is created and pushed **only after you approve**.
+**D4. Repository.** On 3 Dec 2026 the owner chose the existing public repository `eastmutiara-glitch/GREEN-PRISON-TRANSFORMATION-FRAMEWORK` instead of a new private one. Because it is public, it may contain only code, synthetic demo data and documents. No API keys, `.env` files, inmate data or confidential records may ever go in it.
 
 ---
 
@@ -367,7 +367,7 @@ Environment variables:
 | # | Ticket | Acceptance criteria | Needs |
 | --- | --- | --- | --- |
 | 11 | Independent code review | The reviewer gets the diff, brief.md and ARCHITECTURE.md. Every finding is fixed or answered in writing, then reviewed again until clean | D3 |
-| 12 | Private GitHub repository | Private repo created, full history pushed, no secrets in the repo, `.env.example` present | D4 (your approval) |
+| 12 | GitHub repository | Full history pushed to the owner's public repo, no secrets or prison data in the repo, `.env.example` present | D4 |
 | 13 | Vercel preview deploy + smoke test | Repo imported to Vercel with `AI_LIVE_ENABLED=false`, preview URL opens on a laptop and a phone, `npm run smoke` passes 24/24 against the preview, a deliberate error appears in Vercel logs | Ticket 12 |
 | 14 | User test with a Food Management Officer | The three tasks in section 12 are done on the preview, and the findings are written down | Ticket 13 |
 | 14a | Fixes from the user test | Each finding is fixed, or the decision not to fix it is recorded. The smoke test passes again | Ticket 14 |

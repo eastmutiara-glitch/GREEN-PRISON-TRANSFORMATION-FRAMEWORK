@@ -24,7 +24,7 @@ Each ticket follows *Build With Me* 4.6: one outcome, acceptance criteria, what 
 | # | Outcome | Acceptance criteria | Needs | Status |
 | --- | --- | --- | --- | --- |
 | 11 | Code checked by an independent reviewer | Reviewer gets the code and spec cold; every finding fixed or answered | D3 | Done (fresh-session review, weaker same-vendor check; see [`docs/reviews/ticket-11-code-review.md`](reviews/ticket-11-code-review.md)). Codex review can be added |
-| 12 | Code safely stored on GitHub | Private repo, full history pushed, no secrets, `.env.example` present | D4 approved | Waiting for the empty private repo |
+| 12 | Code safely stored on GitHub | Full history pushed to the owner's public repo `GREEN-PRISON-TRANSFORMATION-FRAMEWORK`; no secrets or prison data; `.env.example` present | D4 | Done |
 | 13 | Preview online and checked | Imported to Vercel with `AI_LIVE_ENABLED=false`; opens on laptop and phone; smoke test 24/24 on the preview; a deliberate error reaches Vercel logs | Ticket 12 | Not started |
 | 14 | Real officer can use it | A Food Management Officer does three tasks on the preview (record a day, explain the five KPIs, run a 30% scenario); findings written down | Ticket 13 | Not started |
 | 14a | Officer's findings handled | Each finding fixed or a decision recorded; smoke test passes again | Ticket 14 | Not started |
