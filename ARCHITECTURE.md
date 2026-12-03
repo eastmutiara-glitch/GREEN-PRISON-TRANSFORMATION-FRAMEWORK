@@ -1,6 +1,7 @@
 # ARCHITECTURE.md — GREENPRISON AI (MVP v1)
 
-**Status:** Draft for review. No feature code has been written.
+**Status:** Build tickets 1 to 10 are done and tested in a workspace. Release tickets 11 to 14 have not started. Nothing has been pushed or deployed.
+**Last updated:** 3 Dec 2026. Tickets and architecture aligned. Section 3 matches the built code.
 **Inputs:** `brief.md` (what we build), *Build With Me* chapters 2.2, 4.3, 4.4, 4.5 and 4.6 (how we build it), and the dashboard mockup (visual style only).
 **Rule for this document:** it places every item in the brief. It adds nothing the brief does not ask for. Gaps are listed in section 11.
 
@@ -65,39 +66,48 @@ There is one server route. Everything else runs in the browser. There is no data
 brief.md                  scope (unchanged)
 ARCHITECTURE.md           this file
 AGENTS.md                 house rules for the coding agent (CLAUDE.md points here)
-README.md                 install, configure, demo reset, deploy
+README.md                 install, configure, demo reset, checks, deploy
 .env.example              placeholders only
 app/
-  layout.tsx              sidebar navigation, demo banner, footer disclaimer
+  layout.tsx              sidebar navigation, demo banner, storage notices
   page.tsx                Dashboard
   data-entry/page.tsx
   ai-advisor/page.tsx
-  simulator/page.tsx
-  api/insights/route.ts   the only server route
+  simulator/page.tsx      inputs and results in one page component
+  api/insights/route.ts   the only server route (GET: is live AI on? POST: insights)
   not-found.tsx, error.tsx  friendly error pages
 components/
-  ui/                     shadcn/ui components
-  layout/                 Sidebar, DemoBanner, PageHeader
-  dashboard/              KpiCard, KpiCards, WasteTrendChart, CategoryChart, InsightPanel, DateRangeFilter
-  data-entry/             RecordForm, RecordTable, DeleteDialog, ResetDialog
-  advisor/                PresetQuestions, InsightView, InsightStates
-  simulator/              ScenarioInputs, ScenarioResults, AssumptionsNote
+  ui/                     shadcn-style components, written by hand (the shadcn registry
+                          was blocked from the build machine): Button, Card, Input, Badge,
+                          ConfirmDialog (Radix AlertDialog)
+  layout/                 Sidebar, DemoBanner, PageHeader, StoreNotices
+  dashboard/              KpiCards, WasteTrendChart, CategoryChart, InsightPanel, DateRangeFilter
+  data-entry/             RecordForm, RecordTable (delete and reset use ConfirmDialog)
+  loading.tsx             skeleton shown until browser data is read
 lib/
   types.ts                shared types
+  assumptions.ts          baseline, emissions factor, simulator defaults, each labelled
   validation.ts           Zod schemas (used in the browser AND on the server)
   calculations.ts         KPIs, baseline comparison, simulator, aggregation for AI
+  date-range.ts           date-range presets
   storage.ts              localStorage read and write, recovery
-  store.tsx               React context + hooks (useRecords, useInsight)
+  store.tsx               React context + useStore hook
   fingerprint.ts          stable hash of the data an insight was made from
-  ruleBasedInsights.ts    labelled offline example
+  insights-schema.ts      AI request schema, preset questions, output JSON schema
+  insights-server.ts      server-only AI pipeline (checks, OpenAI call, safe errors)
+  rule-based-insights.ts  labelled offline example
   format.ts               rounding for display only (kg, t, RM, %, tCO2e)
 data/
   demo.json               28 synthetic days, marked demo
+scripts/
+  generate-demo.mjs       rebuilds data/demo.json (seeded, reproducible)
+  smoke.mjs               browser smoke test, 24 checks (book 4.12)
+  check-bundle.mjs        fails if a secret reaches the browser bundle
 tests/
   calculations.test.ts
   validation.test.ts
   storage.test.ts
-  insightsRoute.test.ts
+  insights-route.test.ts
 ```
 
 ---
@@ -286,18 +296,25 @@ Mockup items the brief places out of scope are left out: institution comparison,
 
 ---
 
-## 11. Open decisions (need your answer)
+## 11. Decisions
 
-**D1. Rate limiting for live AI.** The brief requires effective server-side rate limits. The book (4.4) says counts must sit in shared storage, because Vercel runs many short-lived copies that share no memory. Options:
-- **A (recommended):** live AI **off** on the public deployment (`AI_LIVE_ENABLED=false`). Switch it on only for a supervised demo, with an OpenAI spending cap. The brief explicitly allows this.
-- **B:** add a free-tier Redis store (for example Upstash) only for rate-limit counters. It adds one outside service and one more secret.
-- **C:** a Vercel firewall rate-limit rule, if your Vercel plan includes it. This needs checking before we rely on it.
+| ID | Decision | Status | Blocks |
+| --- | --- | --- | --- |
+| D1 | Rate limiting for live AI | **Open.** Working default is A: live AI off | Switching live AI on anywhere outside a supervised local demo |
+| D2 | OpenAI model | **Open.** Now needed before live AI | Any live-AI check in tickets 13 and 14; switching live AI on |
+| D3 | Independent code review | **Open** | Ticket 11 |
+| D4 | Private GitHub repository | **Open.** Approval card waiting | Tickets 12, 13 and 14 |
 
-**D2. OpenAI model.** The model is set with `OPENAI_MODEL`. I'll confirm which current model to use when we reach ticket 9, rather than fix one now.
+**D1. Rate limiting for live AI.** The brief requires effective server-side rate limits. The book (4.4) says counts must sit in shared storage, because Vercel runs many short-lived copies that share no memory. The built route has a per-instance limiter (5 requests per minute). That only slows down one runaway client and is **not** an effective public limit. Options:
+- **A (recommended, current default):** live AI **off** on the public deployment (`AI_LIVE_ENABLED=false`). Switch it on only for a supervised demo, with an OpenAI spending cap. The brief explicitly allows this.
+- **B:** add a free-tier Redis store (for example Upstash) only for rate-limit counters. This adds one outside service and one more secret.
+- **C:** a Vercel firewall rate-limit rule, if your Vercel plan includes it. Check this before relying on it.
 
-**D3. Code review by a different model (book 4.7).** Do you have ChatGPT Codex or another non-Claude reviewer? If not, I'll use a fresh review session and label it as a weaker check.
+**D2. OpenAI model.** The model is read from `OPENAI_MODEL`. No model is fixed in the code. Choose one before live AI is switched on. I'll check the current OpenAI model list and recommend one when you're ready. Until then, tickets 13 and 14 test the AI Advisor with live AI off, using the labelled rule-based example.
 
-**D4. Repository.** GitHub is linked as `eastmutiara-glitch`. I'll test access and **ask before** creating the repository or pushing.
+**D3. Independent code review (book 4.7).** The book wants a model from a different company, such as ChatGPT Codex, to review the diff. If you don't have one, a fresh review session is the fallback. It is a weaker check, and its report will say so.
+
+**D4. Repository.** GitHub access works for reading as `eastmutiara-glitch`. A private repository is created and pushed **only after you approve**.
 
 ---
 
@@ -306,8 +323,13 @@ Mockup items the brief places out of scope are left out: institution comparison,
 - **Unit tests (Vitest):** every calculation, including the acceptance check that 30% of 760 kg/day gives 228 prevented and 532 remaining. Also N/A cases, negative net savings, and all validation rules.
 - **Route tests:** 503 when off, 400 for bad input, 200 shape with a mocked OpenAI client, and safe 500.
 - **Storage tests:** corrupt JSON, wrong version, unavailable storage.
-- **Checks on every ticket:** `tsc --noEmit` (strict), tests, `next build`.
-- **Definition of done** (book 4.3): works in the browser (screenshot), tests cover main and failure paths, inputs validated, helpful errors, no secrets, reviewed, clear commit.
+- **Browser smoke test** (`npm run smoke`): 24 checks across the four pages, including add, edit, delete, reset, persistence, the simulator acceptance check, AI-off state, stale insight, 404 page and phone layout. Current result: 24/24 on the production build (local).
+- **Bundle check** (`npm run check:bundle`): fails if a secret reaches the browser.
+- **Checks on every ticket:** `tsc --noEmit` (strict), tests, `next build`. Current result: 36/36 unit tests and a passing build.
+- **User test (book 4.12, UAT):** one Food Management Officer uses the Vercel preview, unaided, to do three tasks: (1) record a day's food waste and recovery, (2) read the five KPIs and say what they show, (3) run a 30% prevention scenario. We note where they hesitate or get stuck. Every finding is fixed or answered before the MVP is called done. Only demo data is used, with no real prison records.
+- **Definition of done** (book 4.3):
+  - **For each ticket:** it works in the browser (screenshot), tests cover main and failure paths, inputs are validated, errors are helpful, there are no secrets, it is reviewed, and it has a clear commit.
+  - **For the MVP:** all of the above, plus the smoke test passes on the Vercel preview, and the user test (ticket 14) is done with its findings fixed or answered.
 
 ## 13. Deployment
 
@@ -321,8 +343,33 @@ Environment variables:
 | `OPENAI_MODEL` | Vercel (server) | see D2 |
 | `AI_LIVE_ENABLED` | Vercel (server) | `false` |
 
-## 14. Build order (tickets, from PLAN.md)
+## 14. Tickets
 
-1 Setup · 2 Types, validation, demo data · 3 Calculations + tests · 4 Storage · 5 Layout and banner · 6 Dashboard · 7 Data Entry · 8 Simulator · 9 AI Advisor + route · 10 Hardening, smoke test, README.
+### Build tickets (done)
+
+| # | Ticket | Status |
+| --- | --- | --- |
+| 1 | Setup: Next.js, Tailwind, UI components, Vitest, AGENTS.md, .env.example | Done |
+| 2 | Types, Zod validation, 28-day demo data | Done |
+| 3 | Calculations + tests (incl. 30% of 760 = 228 / 532) | Done |
+| 4 | Browser storage with safe recovery | Done |
+| 5 | Layout, navigation, demo banner, error pages | Done |
+| 6 | Dashboard | Done |
+| 7 | Data Entry | Done |
+| 8 | Impact Simulator | Done |
+| 9 | AI Advisor + protected route | Done |
+| 10 | README, smoke test, bundle check | Done |
+
+### Release tickets (next, in order)
+
+| # | Ticket | Acceptance criteria | Needs |
+| --- | --- | --- | --- |
+| 11 | Independent code review | The reviewer gets the diff, brief.md and ARCHITECTURE.md. Every finding is fixed or answered in writing, then reviewed again until clean | D3 |
+| 12 | Private GitHub repository | Private repo created, full history pushed, no secrets in the repo, `.env.example` present | D4 (your approval) |
+| 13 | Vercel preview deploy + smoke test | Repo imported to Vercel with `AI_LIVE_ENABLED=false`, preview URL opens on a laptop and a phone, `npm run smoke` passes 24/24 against the preview, a deliberate error appears in Vercel logs | Ticket 12 |
+| 14 | User test with a Food Management Officer | The three tasks in section 12 are done on the preview, and the findings are written down | Ticket 13 |
+| 14a | Fixes from the user test | Each finding is fixed, or the decision not to fix it is recorded. The smoke test passes again | Ticket 14 |
+
+Production deployment comes after ticket 14a, and **only with your approval**. Live AI stays off until D1 and D2 are settled.
 
 The app should work after every ticket.
