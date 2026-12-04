@@ -117,12 +117,21 @@ export async function deleteRecord(db: Db, id: string): Promise<boolean> {
  * were deleted or changed), then puts the original demo days back on dates that have no staff
  * record. Records entered by staff are never touched.
  */
-export async function resetDemoRecords(db: Db): Promise<number> {
-  await db.delete(dailyRecords).where(eq(dailyRecords.isDemo, true));
-  const inserted = await db
-    .insert(dailyRecords)
-    .values(buildDemoSeedRows())
-    .onConflictDoNothing({ target: dailyRecords.recordDate })
-    .returning({ id: dailyRecords.id });
-  return inserted.length;
+export async function resetDemoRecords(db: Db, userId: string | null = null): Promise<void> {
+  // Build (and check) the rows before anything is deleted.
+  const rows = buildDemoSeedRows().map((r) => ({ ...r, createdBy: userId, updatedBy: userId }));
+  const remove = (d: Db) => d.delete(dailyRecords).where(eq(dailyRecords.isDemo, true));
+  const insert = (d: Db) => d.insert(dailyRecords).values(rows).onConflictDoNothing({ target: dailyRecords.recordDate });
+  // Both steps in one transaction, so a failure never leaves the database without its demo rows.
+  // neon-http has no interactive transactions but runs a batch as one; other drivers (PGlite in
+  // tests) use a normal transaction.
+  const batchable = db as unknown as { batch?: (queries: unknown[]) => Promise<unknown> };
+  if (typeof batchable.batch === "function") {
+    await batchable.batch([remove(db), insert(db)]);
+  } else {
+    await db.transaction(async (tx) => {
+      await remove(tx as unknown as Db);
+      await insert(tx as unknown as Db);
+    });
+  }
 }

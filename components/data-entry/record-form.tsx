@@ -152,7 +152,13 @@ export function RecordForm({
         return;
       }
       setProblem(
-        r.error === "signed-out" ? t.admin.sessionEnded : r.error === "forbidden" ? f.noPermission : f.saveFailed,
+        r.error === "signed-out"
+          ? t.admin.sessionEnded
+          : r.error === "forbidden"
+            ? f.noPermission
+            : r.error === "invalid" || r.error === "future-date"
+              ? f.refused
+              : f.saveFailed,
       );
       return;
     }

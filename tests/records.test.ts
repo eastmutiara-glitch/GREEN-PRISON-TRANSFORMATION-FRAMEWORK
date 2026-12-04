@@ -100,7 +100,7 @@ describe("records in the database", () => {
   });
 
   it("reset puts the demo days back and keeps records entered by staff", async () => {
-    await resetDemoRecords(db);
+    await resetDemoRecords(db, "admin-id");
     const demo = await listRecords(db);
     expect(demo).toHaveLength(28);
     // Staff take over one demo date and add a new one; a demo row is deleted.

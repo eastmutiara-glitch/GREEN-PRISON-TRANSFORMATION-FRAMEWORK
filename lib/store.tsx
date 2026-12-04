@@ -2,7 +2,8 @@
 // Records come from the shared database (ticket 16): the staff layout loads them on the server and
 // every change goes through a server action that checks the role, saves, and returns the current
 // list. The latest insight still lives in this browser until ticket 17.
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { usePathname } from "next/navigation";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   addRecordAction,
   deleteRecordAction,
@@ -66,25 +67,40 @@ export function StoreProvider({
     if (loaded.notice) setNotice((n) => n ?? loaded.notice);
   }, []);
 
-  // Other staff may change records: reload the shared list when this tab becomes visible again.
+  // Answers can arrive out of order (a slow reload after a quick save). Only the answer to the
+  // latest request may replace the list, and a background reload never runs during a change.
+  const latest = useRef(0);
+  const changing = useRef(0);
+  const apply = useCallback(async (action: () => Promise<RecordsResult>, isChange = true): Promise<ChangeResult> => {
+    const ticket = ++latest.current;
+    if (isChange) changing.current++;
+    const r = await call(action);
+    if (isChange) changing.current--;
+    if (r.records && ticket === latest.current) setRecords(r.records);
+    return r.ok ? { ok: true } : r;
+  }, []);
+
+  // Other staff may change records: reload the shared list when this tab becomes visible again and
+  // on each move between pages (the layout, and so its first list, stays mounted).
+  const reload = useCallback(async () => {
+    if (changing.current > 0) return;
+    const r = await apply(listRecordsAction, false);
+    if (r.ok) setNotice((n) => (n === "load-failed" ? null : n));
+  }, [apply]);
+  const pathname = usePathname();
+  const firstPath = useRef(pathname);
   useEffect(() => {
-    const onVisible = async () => {
-      if (document.visibilityState !== "visible") return;
-      const r = await call(listRecordsAction);
-      if (r.ok) {
-        setRecords(r.records);
-        setNotice((n) => (n === "load-failed" ? null : n));
-      }
+    if (pathname === firstPath.current) return;
+    firstPath.current = pathname;
+    void reload();
+  }, [pathname, reload]);
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void reload();
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
-  }, []);
-
-  const apply = useCallback(async (action: () => Promise<RecordsResult>): Promise<ChangeResult> => {
-    const r = await call(action);
-    if (r.records) setRecords(r.records);
-    return r.ok ? { ok: true } : r;
-  }, []);
+  }, [reload]);
 
   const value = useMemo<StoreValue>(
     () => ({

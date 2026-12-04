@@ -7,6 +7,7 @@ import { z } from "zod";
 import { getDb } from "@/db/client";
 import type { Permission } from "@/lib/auth/roles";
 import { checkAccess } from "@/lib/auth/staff";
+import { malaysiaToday } from "@/lib/dates";
 import { deleteRecord, insertRecord, listRecords, resetDemoRecords, updateRecord } from "@/lib/records-db";
 import type { DailyRecord } from "@/lib/types";
 import { recordInputSchema, type FieldErrors, type RecordInput } from "@/lib/validation";
@@ -25,11 +26,6 @@ export type RecordsResult =
   | { ok: true; records: DailyRecord[] }
   | { ok: false; error: RecordsError; fieldErrors?: FieldErrors; records?: DailyRecord[] };
 
-/** Today's date in Malaysia, where the records are kept (the server itself runs in UTC). */
-export async function malaysiaToday(now: Date = new Date()): Promise<string> {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur" }).format(now);
-}
-
 const id = z.string().uuid();
 const version = z.iso.datetime({ offset: true });
 
@@ -40,9 +36,12 @@ async function guard(permission: Permission): Promise<{ userId: string } | Recor
 }
 
 function failed(where: string, e: unknown): RecordsResult {
-  const ref = crypto.randomUUID().slice(0, 8);
   const o = (e ?? {}) as { name?: string; code?: string; cause?: { code?: string } };
-  console.error(`[records ${where} ${ref}]`, { name: o.name, code: o.cause?.code ?? o.code });
+  const code = o.cause?.code ?? o.code;
+  // A database check rule (23514) the Zod rules did not catch: the figures were refused, not lost.
+  if (code === "23514") return { ok: false, error: "invalid" };
+  const ref = crypto.randomUUID().slice(0, 8);
+  console.error(`[records ${where} ${ref}]`, { name: o.name, code });
   return { ok: false, error: "server" };
 }
 
@@ -56,7 +55,7 @@ async function validInput(raw: unknown): Promise<{ value: RecordInput } | Record
     }
     return { ok: false, error: "invalid", fieldErrors };
   }
-  if (parsed.data.date > (await malaysiaToday())) {
+  if (parsed.data.date > malaysiaToday()) {
     return { ok: false, error: "future-date", fieldErrors: { date: "Choose a date that is not in the future." } };
   }
   return { value: parsed.data };
@@ -131,7 +130,7 @@ export async function resetDemoAction(): Promise<RecordsResult> {
   if (!("userId" in g)) return g;
   try {
     const db = getDb();
-    await resetDemoRecords(db);
+    await resetDemoRecords(db, g.userId);
     return { ok: true, records: await listRecords(db) };
   } catch (e) {
     return failed("reset", e);

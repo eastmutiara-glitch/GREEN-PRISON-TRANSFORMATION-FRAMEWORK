@@ -260,6 +260,7 @@ export const en = {
       "Someone else changed this record while you were editing it. Your changes were not saved. The latest version is now shown.",
     notFound: "This record no longer exists. Someone else may have deleted it.",
     noPermission: "Your role cannot add or change records.",
+    refused: "The server did not accept these figures. Check them and try again. Nothing was saved.",
   },
   records: {
     title: "Records",
@@ -337,7 +338,7 @@ export const en = {
     noRecords: "No records",
     askTitle: "Ask about the data",
     askDescription: (period: string) =>
-      `Uses all records in this browser: ${period}. Only summary figures are sent, never daily rows.`,
+      `Uses all shared records: ${period}. Only summary figures are sent, never daily rows.`,
     questionGroup: "Optional question",
     questions: {
       "top-category": "Which category contributes the most food waste?",
@@ -711,6 +712,7 @@ export const ms: Messages = {
       "Orang lain telah mengubah rekod ini semasa anda mengemas kininya. Perubahan anda tidak disimpan. Versi terkini kini dipaparkan.",
     notFound: "Rekod ini tidak lagi wujud. Mungkin orang lain telah memadamnya.",
     noPermission: "Peranan anda tidak dibenarkan menambah atau mengubah rekod.",
+    refused: "Pelayan tidak menerima angka ini. Semak dan cuba lagi. Tiada apa-apa yang disimpan.",
   },
   records: {
     title: "Rekod",
@@ -790,7 +792,7 @@ export const ms: Messages = {
     noRecords: "Tiada rekod",
     askTitle: "Tanya tentang data",
     askDescription: (period) =>
-      `Menggunakan semua rekod dalam pelayar ini: ${period}. Hanya angka ringkasan dihantar, bukan baris harian.`,
+      `Menggunakan semua rekod dikongsi: ${period}. Hanya angka ringkasan dihantar, bukan baris harian.`,
     questionGroup: "Soalan pilihan",
     questions: {
       "top-category": "Kategori manakah yang paling banyak menyumbang sisa makanan?",
