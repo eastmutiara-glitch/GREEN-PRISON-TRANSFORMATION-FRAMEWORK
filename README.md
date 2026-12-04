@@ -75,11 +75,19 @@ Every page needs a signed-in staff account. Sign-in uses Neon Auth (managed Bett
 
 - Roles are stored in the `user_roles` table. An account with no role can sign in but sees only "no role yet".
 - Every page, server action and the AI route check the session and role on the server (`lib/auth/staff.ts`).
-- Sign-in is rate-limited in Postgres: 5 failed attempts per email, or 20 per network address, in 15 minutes.
+- Sign-in is rate-limited in Postgres, per 15 minutes: 5 failed attempts for one email from one network address, 20 from one address, 50 for one email from anywhere. The Neon Auth URL itself is outside this limit (see ARCHITECTURE.md D6/D7 update).
 - The browser can reach only two Neon Auth endpoints through `/api/auth` (read session, sign out). Sign-in, sign-up and admin calls from the browser are refused.
 - Forgotten password: an admin sets a new one on **Staff accounts**. Password reset by email is not built.
 
-**First admin on a new Neon branch** (once per branch, owner only): Neon Auth cannot set a password from outside the app, so in the Neon Console for that branch: (1) **Auth → Settings**, turn sign-up on; (2) create your account with a sign-up request to the branch's Auth URL (see ticket 15 notes in the PR); (3) turn sign-up off again; (4) **Auth → Users → Make admin**. A user marked admin in Neon with no `user_roles` row counts as an app admin, so you can then create everyone else in the app.
+**First admin on a new Neon branch** (once per branch, owner only). Neon Auth cannot set a password from outside the app, so:
+1. In the Neon Console for that branch, open the Auth settings and turn email sign-up **on**.
+2. In a browser, open `<Auth URL>/ok` (it shows `{"ok":true}`), open the developer console on that page and run:
+   `await fetch(location.pathname.replace(/ok$/, 'sign-up/email'), {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({email: 'you@example.gov.my', name: 'Your Name', password: 'a long password'})}).then(r => r.status)` (200 means created).
+3. Turn sign-up **off** again straight away.
+4. In **Auth → Users**, choose **Make admin** for that account.
+5. Sign in to the app, open **Staff accounts**, and select **Give role → Admin** on your own row. Then create everyone else there.
+
+A user marked admin in Neon with no `user_roles` row counts as an app admin until step 5.
 
 ## Reset the demo
 

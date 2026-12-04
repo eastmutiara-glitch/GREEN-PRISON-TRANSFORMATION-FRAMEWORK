@@ -16,7 +16,8 @@ export default async function proxy(request: NextRequest) {
     }
     return NextResponse.redirect(new URL(SIGN_IN_PATH, request.url));
   }
-  gate ??= getAuth().middleware({ loginUrl: SIGN_IN_PATH });
+  // /api/insights answers 401/403 itself (JSON), instead of a redirect to the sign-in page.
+  gate ??= getAuth().middleware({ loginUrl: SIGN_IN_PATH, publicRoutes: ["/api/insights"] });
   return gate(request);
 }
 

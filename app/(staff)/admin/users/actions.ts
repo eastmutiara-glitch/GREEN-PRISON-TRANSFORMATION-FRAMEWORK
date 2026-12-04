@@ -4,8 +4,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { upsertRole } from "@/lib/auth/accounts";
-import { neonAuthRoleFor, STAFF_ROLES } from "@/lib/auth/roles";
+import { countActiveAdmins, getAccountAccess, upsertRole } from "@/lib/auth/accounts";
+import { neonAuthRoleFor, resolveRole, STAFF_ROLES } from "@/lib/auth/roles";
 import { getAdminApi } from "@/lib/auth/server";
 import { checkAccess } from "@/lib/auth/staff";
 
@@ -35,7 +35,9 @@ function firstIssue(e: z.ZodError): string {
 
 function failed(where: string, e: unknown): ActionState {
   const ref = crypto.randomUUID().slice(0, 8);
-  console.error(`[admin-users ${where} ${ref}]`, e);
+  const o = (e ?? {}) as { name?: string; code?: string; status?: number };
+  // Never log form data (passwords): only the error's type.
+  console.error(`[admin-users ${where} ${ref}]`, { name: o.name, code: o.code, status: o.status });
   return { ok: false, message: `That did not work because of a server problem. Try again. (ref ${ref})` };
 }
 
@@ -54,16 +56,23 @@ export async function createStaffAction(_prev: ActionState, fd: FormData): Promi
   const parsed = createSchema.safeParse(form(fd, ["name", "email", "password", "role"]));
   if (!parsed.success) return { ok: false, message: firstIssue(parsed.error) };
   const v = parsed.data;
+  const admin = getAdminApi();
+  let newId: string | null = null;
   try {
-    const { data, error } = await getAdminApi().createUser({
-      email: v.email,
-      password: v.password,
-      name: v.name,
-      role: neonAuthRoleFor(v.role),
-    });
+    // Created with Neon's plain "user" role; the admin flag is added only after the app role is saved.
+    const { data, error } = await admin.createUser({ email: v.email, password: v.password, name: v.name, role: "user" });
     if (error || !data?.user?.id) return { ok: false, message: upstreamMessage(error) };
-    await upsertRole(getDb(), data.user.id, v.role, access.staff.userId);
+    newId = data.user.id;
+    await upsertRole(getDb(), newId, v.role, access.staff.userId);
+    if (v.role === "admin") {
+      const { error: roleError } = await admin.setRole({ userId: newId, role: "admin" });
+      if (roleError) {
+        return { ok: true, message: `Account created for ${v.email} with the admin role, but the sign-in service did not set its admin flag, so they cannot manage accounts yet. Save their role again to retry.` };
+      }
+    }
   } catch (e) {
+    // Do not leave an account without a role behind.
+    if (newId) await admin.removeUser({ userId: newId }).catch(() => undefined);
     return failed("create", e);
   }
   revalidatePath(PAGE);
@@ -80,8 +89,15 @@ export async function setRoleAction(_prev: ActionState, fd: FormData): Promise<A
     return { ok: false, message: "You cannot remove your own admin role. Ask another admin to do it." };
   }
   try {
+    const db = getDb();
+    const target = await getAccountAccess(db, v.userId);
+    if (!target) return { ok: false, message: "That account no longer exists. Reload the page." };
+    const wasAdmin = resolveRole(target.role, target.authRole) === "admin" && !target.disabled;
+    if (wasAdmin && v.role !== "admin" && (await countActiveAdmins(db)) <= 1) {
+      return { ok: false, message: "This is the last admin. Make someone else an admin first." };
+    }
     // The app role decides access, so it is saved first.
-    await upsertRole(getDb(), v.userId, v.role, access.staff.userId);
+    await upsertRole(db, v.userId, v.role, access.staff.userId);
     const { error } = await getAdminApi().setRole({ userId: v.userId, role: neonAuthRoleFor(v.role) });
     if (error) return { ok: false, message: `Role saved, but the sign-in service did not update its admin flag. ${upstreamMessage(error)}` };
   } catch (e) {
@@ -99,6 +115,14 @@ export async function setDisabledAction(_prev: ActionState, fd: FormData): Promi
   const v = parsed.data;
   if (v.userId === access.staff.userId) return { ok: false, message: "You cannot disable your own account." };
   try {
+    if (v.disabled === "true") {
+      const db = getDb();
+      const target = await getAccountAccess(db, v.userId);
+      if (!target) return { ok: false, message: "That account no longer exists. Reload the page." };
+      if (resolveRole(target.role, target.authRole) === "admin" && !target.disabled && (await countActiveAdmins(db)) <= 1) {
+        return { ok: false, message: "This is the last admin. Make someone else an admin first." };
+      }
+    }
     const admin = getAdminApi();
     const { error } =
       v.disabled === "true"

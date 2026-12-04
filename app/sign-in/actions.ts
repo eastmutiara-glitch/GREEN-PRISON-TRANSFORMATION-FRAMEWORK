@@ -5,8 +5,14 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db/client";
 import { SIGN_IN_PATH } from "@/lib/auth/paths";
-import { clientIp, hashEmail, recordSignInAttempt, signInAllowed, WINDOW_MINUTES } from "@/lib/auth/rate-limit";
+import { beginSignInAttempt, clientIp, hashEmail, markSignInSucceeded, WINDOW_MINUTES } from "@/lib/auth/rate-limit";
 import { authConfigured, getAuth } from "@/lib/auth/server";
+
+/** Error details safe for logs: never the form data. */
+function safeError(e: unknown) {
+  const o = (e ?? {}) as { name?: string; code?: string; status?: number };
+  return { name: o.name, code: o.code, status: o.status };
+}
 
 export type SignInState = { error: string } | null;
 
@@ -27,11 +33,12 @@ export async function signInAction(_prev: SignInState, formData: FormData): Prom
   try {
     const db = getDb();
     const key = { emailHash: hashEmail(email), ip: clientIp(await headers()) };
-    if (!(await signInAllowed(db, key))) {
+    const attempt = await beginSignInAttempt(db, key);
+    if (attempt === null) {
       return { error: `Too many failed attempts. Wait ${WINDOW_MINUTES} minutes and try again, or ask an admin to check your account.` };
     }
     const { error } = await getAuth().signIn.email({ email, password });
-    await recordSignInAttempt(db, { ...key, succeeded: !error });
+    if (!error) await markSignInSucceeded(db, attempt);
     if (error) {
       const code = String((error as { code?: string }).code ?? "");
       if (code.startsWith("NETWORK_")) {
@@ -42,7 +49,7 @@ export async function signInAction(_prev: SignInState, formData: FormData): Prom
       return { error: "Wrong email or password, or the account is disabled." };
     }
   } catch (e) {
-    console.error(`[sign-in ${ref}]`, e);
+    console.error(`[sign-in ${ref}]`, safeError(e));
     return { error: `Sign-in failed because of a server problem. Try again shortly. (ref ${ref})` };
   }
   redirect("/");
@@ -53,7 +60,7 @@ export async function signOutAction(): Promise<void> {
     try {
       await getAuth().signOut();
     } catch (e) {
-      console.error("[sign-out]", e);
+      console.error("[sign-out]", safeError(e));
     }
   }
   redirect(SIGN_IN_PATH);

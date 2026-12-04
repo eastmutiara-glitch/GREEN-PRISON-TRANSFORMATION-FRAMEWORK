@@ -9,16 +9,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { signInAttempts, userRoles } from "@/db/schema";
-import { listStaffAccounts, upsertRole } from "@/lib/auth/accounts";
+import { countActiveAdmins, getAccountAccess, listStaffAccounts, upsertRole } from "@/lib/auth/accounts";
 import { isAllowedAuthPath } from "@/lib/auth/paths";
 import {
+  beginSignInAttempt,
   clientIp,
   hashEmail,
   isLimited,
+  markSignInSucceeded,
   MAX_FAILURES_PER_EMAIL,
+  MAX_FAILURES_PER_EMAIL_AND_IP,
   MAX_FAILURES_PER_IP,
-  recordSignInAttempt,
-  signInAllowed,
 } from "@/lib/auth/rate-limit";
 import { can, isRole, neonAuthRoleFor, resolveRole, STAFF_ROLES, type Permission } from "@/lib/auth/roles";
 
@@ -89,7 +90,11 @@ describe("sign-in rate limit", () => {
   let db: Awaited<ReturnType<typeof freshDb>>;
   const now = new Date("2026-12-04T08:00:00Z");
   const minutesAgo = (m: number) => new Date(now.getTime() - m * 60_000);
-  const key = { emailHash: hashEmail("Officer@Example.com "), ip: "203.0.113.5" };
+  const key: { emailHash: string; ip: string | null } = { emailHash: hashEmail("Officer@Example.com "), ip: "203.0.113.5" };
+  /** n failed attempts, as the sign-in action leaves them. */
+  const fail = async (k: typeof key, n: number, at: Date) => {
+    for (let i = 0; i < n; i++) await beginSignInAttempt(db, k, at);
+  };
   beforeEach(async () => {
     db = await freshDb();
   });
@@ -97,42 +102,63 @@ describe("sign-in rate limit", () => {
   it("hashes the email after trimming and lower-casing, and never stores it in clear", async () => {
     expect(hashEmail("officer@example.com")).toBe(key.emailHash);
     expect(key.emailHash).toMatch(/^[0-9a-f]{64}$/);
-    await recordSignInAttempt(db, { ...key, succeeded: false }, now);
-    const rows = await db.select().from(signInAttempts);
-    expect(JSON.stringify(rows)).not.toContain("example.com");
+    await beginSignInAttempt(db, key, now);
+    expect(JSON.stringify(await db.select().from(signInAttempts))).not.toContain("example.com");
   });
-  it("reads the client address from Vercel's headers", () => {
-    expect(clientIp(new Headers({ "x-real-ip": "198.51.100.7" }))).toBe("198.51.100.7");
-    expect(clientIp(new Headers({ "x-forwarded-for": "198.51.100.8, 10.0.0.1" }))).toBe("198.51.100.8");
-    expect(clientIp(new Headers())).toBeNull();
+  it("trusts address headers only on Vercel, preferring Vercel's own header", () => {
+    const h = new Headers({ "x-vercel-forwarded-for": "198.51.100.9", "x-forwarded-for": "198.51.100.8, 10.0.0.1" });
+    expect(clientIp(h, true)).toBe("198.51.100.9");
+    expect(clientIp(new Headers({ "x-forwarded-for": "198.51.100.8, 10.0.0.1" }), true)).toBe("198.51.100.8");
+    expect(clientIp(h, false)).toBeNull();
+    expect(clientIp(new Headers(), true)).toBeNull();
   });
-  it("decides on failures per email and per address", () => {
-    expect(isLimited(MAX_FAILURES_PER_EMAIL - 1, 0)).toBe(false);
-    expect(isLimited(MAX_FAILURES_PER_EMAIL, 0)).toBe(true);
-    expect(isLimited(0, MAX_FAILURES_PER_IP)).toBe(true);
+  it("decides on each of the three limits (counts include the current attempt)", () => {
+    const ok = { emailAndIp: MAX_FAILURES_PER_EMAIL_AND_IP, ip: MAX_FAILURES_PER_IP, email: MAX_FAILURES_PER_EMAIL };
+    expect(isLimited(ok)).toBe(false);
+    expect(isLimited({ ...ok, emailAndIp: ok.emailAndIp + 1 })).toBe(true);
+    expect(isLimited({ ...ok, ip: ok.ip + 1 })).toBe(true);
+    expect(isLimited({ ...ok, email: ok.email + 1 })).toBe(true);
   });
-  it("blocks an email after 5 failures in 15 minutes, but not other emails", async () => {
-    for (let i = 0; i < MAX_FAILURES_PER_EMAIL - 1; i++) await recordSignInAttempt(db, { ...key, succeeded: false }, minutesAgo(5));
-    expect(await signInAllowed(db, key, now)).toBe(true);
-    await recordSignInAttempt(db, { ...key, succeeded: false }, minutesAgo(1));
-    expect(await signInAllowed(db, key, now)).toBe(false);
-    expect(await signInAllowed(db, { emailHash: hashEmail("other@example.com"), ip: "192.0.2.1" }, now)).toBe(true);
+  it("allows 5 tries for one email from one address, then blocks the 6th", async () => {
+    await fail(key, MAX_FAILURES_PER_EMAIL_AND_IP, minutesAgo(5));
+    expect(await beginSignInAttempt(db, key, now)).toBeNull();
+  });
+  it("does not let one attacker lock a colleague out from another address", async () => {
+    await fail(key, 10, minutesAgo(2));
+    expect(await beginSignInAttempt(db, { ...key, ip: "192.0.2.44" }, now)).not.toBeNull();
+  });
+  it("counts parallel attempts against each other (written before Neon Auth is asked)", async () => {
+    const results = await Promise.all(Array.from({ length: 8 }, () => beginSignInAttempt(db, key, now)));
+    expect(results.filter((r) => r !== null).length).toBeLessThanOrEqual(MAX_FAILURES_PER_EMAIL_AND_IP);
   });
   it("does not count successful sign-ins or failures older than the window", async () => {
-    for (let i = 0; i < 10; i++) await recordSignInAttempt(db, { ...key, succeeded: true }, minutesAgo(1));
-    for (let i = 0; i < 10; i++) await recordSignInAttempt(db, { ...key, succeeded: false }, minutesAgo(16));
-    expect(await signInAllowed(db, key, now)).toBe(true);
+    for (let i = 0; i < 10; i++) {
+      const id = await beginSignInAttempt(db, key, minutesAgo(1));
+      if (id !== null) await markSignInSucceeded(db, id);
+    }
+    await fail(key, 10, minutesAgo(16));
+    expect(await beginSignInAttempt(db, key, now)).not.toBeNull();
   });
   it("blocks one address after 20 failures across many emails", async () => {
     for (let i = 0; i < MAX_FAILURES_PER_IP; i++) {
-      await recordSignInAttempt(db, { emailHash: hashEmail(`guess${i}@example.com`), ip: key.ip, succeeded: false }, minutesAgo(2));
+      await beginSignInAttempt(db, { emailHash: hashEmail(`guess${i}@example.com`), ip: key.ip }, minutesAgo(2));
     }
-    expect(await signInAllowed(db, { emailHash: hashEmail("new@example.com"), ip: key.ip }, now)).toBe(false);
-    expect(await signInAllowed(db, { emailHash: hashEmail("new@example.com"), ip: null }, now)).toBe(true);
+    expect(await beginSignInAttempt(db, { emailHash: hashEmail("new@example.com"), ip: key.ip }, now)).toBeNull();
+  });
+  it("caps guessing one email from many addresses at 50", async () => {
+    for (let i = 0; i < MAX_FAILURES_PER_EMAIL; i++) {
+      await beginSignInAttempt(db, { ...key, ip: `192.0.2.${i}` }, minutesAgo(3));
+    }
+    expect(await beginSignInAttempt(db, { ...key, ip: "198.51.100.200" }, now)).toBeNull();
+  });
+  it("with no known address, falls back to 5 per email", async () => {
+    const noIp = { ...key, ip: null };
+    await fail(noIp, MAX_FAILURES_PER_EMAIL_AND_IP, minutesAgo(1));
+    expect(await beginSignInAttempt(db, noIp, now)).toBeNull();
   });
   it("deletes attempt rows older than a day", async () => {
-    await recordSignInAttempt(db, { ...key, succeeded: false }, new Date(now.getTime() - 25 * 3_600_000));
-    await recordSignInAttempt(db, { ...key, succeeded: false }, now);
+    await beginSignInAttempt(db, key, new Date(now.getTime() - 25 * 3_600_000));
+    await beginSignInAttempt(db, key, now);
     expect(await db.select().from(signInAttempts)).toHaveLength(1);
   });
 });
@@ -167,6 +193,21 @@ describe("staff accounts and roles in the database", () => {
     const rows = await db.select().from(userRoles);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ role: "director", updatedBy: "b" });
+  });
+  it("reads one account's live role and disabled flag", async () => {
+    await upsertRole(db, "00000000-0000-0000-0000-000000000002", "officer", "a");
+    expect(await getAccountAccess(db, "00000000-0000-0000-0000-000000000002")).toEqual({ role: "officer", authRole: "user", disabled: true });
+    expect(await getAccountAccess(db, "00000000-0000-0000-0000-000000000003")).toEqual({ role: null, authRole: "user", disabled: false });
+    expect(await getAccountAccess(db, "00000000-0000-0000-0000-000000000009")).toBeNull();
+    expect(await getAccountAccess(db, "not-a-uuid")).toBeNull();
+  });
+  it("counts enabled admins, including a Neon Console admin without a row", async () => {
+    expect(await countActiveAdmins(db)).toBe(1);
+    await upsertRole(db, "00000000-0000-0000-0000-000000000001", "director", "a");
+    expect(await countActiveAdmins(db)).toBe(0);
+    await upsertRole(db, "00000000-0000-0000-0000-000000000003", "admin", "a");
+    await upsertRole(db, "00000000-0000-0000-0000-000000000002", "admin", "a"); // disabled, so not counted
+    expect(await countActiveAdmins(db)).toBe(1);
   });
   it("rejects a role outside officer, director and admin", async () => {
     await expect(db.execute(sql`INSERT INTO user_roles (user_id, role) VALUES ('x', 'superuser')`)).rejects.toThrow();

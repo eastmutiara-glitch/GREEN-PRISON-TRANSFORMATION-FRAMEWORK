@@ -1,10 +1,10 @@
 // The one place pages, server actions and routes ask "who is this and what may they do?"
 // (Data Access Layer, book 2.2). Every check runs on the server.
 import "server-only";
-import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { getDb } from "@/db/client";
-import { userRoles } from "@/db/schema";
+import { getAccountAccess } from "./accounts";
 import { can, resolveRole, type Permission, type Role } from "./roles";
 import { authConfigured, getAuth } from "./server";
 
@@ -14,14 +14,17 @@ type SignedIn = { userId: string; name: string; email: string; role: Role | null
 
 /** The signed-in user and their role, or null when signed out, banned or sign-in is not set up. */
 export async function getSignedIn(): Promise<SignedIn | null> {
+  await connection(); // per-request only: never during prerendering
   if (!authConfigured()) return null;
   const { data } = await getAuth().getSession();
   const user = data?.user as
     | { id: string; name?: string | null; email: string; role?: string | null; banned?: boolean | null }
     | undefined;
   if (!user || user.banned) return null;
-  const [row] = await getDb().select({ role: userRoles.role }).from(userRoles).where(eq(userRoles.userId, user.id));
-  return { userId: user.id, name: user.name || user.email, email: user.email, role: resolveRole(row?.role, user.role) };
+  // Role and disabled flag are read live, not from the cached session.
+  const live = await getAccountAccess(getDb(), user.id);
+  if (!live || live.disabled) return null;
+  return { userId: user.id, name: user.name || user.email, email: user.email, role: resolveRole(live.role, live.authRole) };
 }
 
 export type AccessResult =

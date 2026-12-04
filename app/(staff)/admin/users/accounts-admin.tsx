@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/input";
 import type { StaffAccount } from "@/lib/auth/accounts";
-import { isRole, ROLE_LABEL, STAFF_ROLES } from "@/lib/auth/roles";
+import { resolveRole, ROLE_LABEL, STAFF_ROLES } from "@/lib/auth/roles";
 import {
   createStaffAction,
   setDisabledAction,
@@ -84,7 +84,8 @@ function AccountRow({ account, isSelf }: { account: StaffAccount; isSelf: boolea
   const [roleState, roleAction, rolePending] = useActionState(setRoleAction, null);
   const [disState, disAction, disPending] = useActionState(setDisabledAction, null);
   const [pwState, pwAction, pwPending] = useActionState(setPasswordAction, null);
-  const role = isRole(account.role) ? account.role : null;
+  const role = resolveRole(account.role, account.authRole);
+  const fromConsole = role === "admin" && account.role === null;
   return (
     <li className="border-t border-line py-3 first:border-t-0">
       <div className="flex flex-wrap items-center gap-2">
@@ -92,6 +93,7 @@ function AccountRow({ account, isSelf }: { account: StaffAccount; isSelf: boolea
         {isSelf && <Badge variant="example">You</Badge>}
         {account.disabled && <Badge variant="example" className="bg-red-100 text-danger">Disabled</Badge>}
         {!role && <Badge variant="stale">No role (no access)</Badge>}
+        {fromConsole && <Badge variant="stale">Admin set in Neon Console: save the role here</Badge>}
       </div>
       <p className="text-sm text-muted">{account.email}</p>
       <div className="mt-2 flex flex-wrap items-end gap-3">
@@ -104,7 +106,7 @@ function AccountRow({ account, isSelf }: { account: StaffAccount; isSelf: boolea
             </Select>
           </div>
           <Button type="submit" variant="outline" disabled={rolePending}>
-            {rolePending ? "Saving…" : role ? "Save role" : "Give role"}
+            {rolePending ? "Saving…" : role && !fromConsole ? "Save role" : "Give role"}
           </Button>
         </form>
         {!isSelf && (

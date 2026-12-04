@@ -5,14 +5,29 @@ import type { AccessResult } from "@/lib/auth/staff";
 
 vi.mock("server-only", () => ({}));
 
-const state = vi.hoisted(() => ({ access: null as unknown as AccessResult, calls: [] as string[] }));
+const state = vi.hoisted(() => ({
+  access: null as unknown as AccessResult,
+  calls: [] as string[],
+  target: { role: "officer", authRole: "user", disabled: false } as { role: string | null; authRole: string | null; disabled: boolean } | null,
+  admins: 2,
+  failRoleSave: false,
+}));
 
 vi.mock("@/lib/auth/staff", () => ({ checkAccess: vi.fn(async () => state.access) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/db/client", () => ({ getDb: () => ({}) }));
-vi.mock("@/lib/auth/accounts", () => ({ upsertRole: vi.fn(async () => state.calls.push("upsertRole")) }));
+vi.mock("@/lib/auth/accounts", () => ({
+  upsertRole: vi.fn(async () => {
+    if (state.failRoleSave) throw new Error("db down");
+    state.calls.push("upsertRole");
+  }),
+  getAccountAccess: vi.fn(async () => state.target),
+  countActiveAdmins: vi.fn(async () => state.admins),
+}));
 vi.mock("@/lib/auth/server", () => {
-  const ok = (name: string, data: unknown = {}) => async () => (state.calls.push(name), { data, error: null });
+  const ok = (name: string, data: unknown = {}) => async (input: Record<string, unknown>) => (
+    state.calls.push(input?.role ? `${name}:${input.role}` : name), { data, error: null }
+  );
   return {
     getAdminApi: () => ({
       createUser: ok("createUser", { user: { id: "new-user" } }),
@@ -21,6 +36,7 @@ vi.mock("@/lib/auth/server", () => {
       unbanUser: ok("unbanUser"),
       setUserPassword: ok("setUserPassword"),
       revokeUserSessions: ok("revokeUserSessions"),
+      removeUser: ok("removeUser"),
     }),
   };
 });
@@ -42,6 +58,9 @@ const fd = (o: Record<string, string>) => {
 
 beforeEach(() => {
   state.calls = [];
+  state.target = { role: "officer", authRole: "user", disabled: false };
+  state.admins = 2;
+  state.failRoleSave = false;
   process.env.AI_LIVE_ENABLED = "false";
 });
 
@@ -85,7 +104,44 @@ describe("staff account actions", () => {
     state.access = staff("admin");
     const res = await actions.createStaffAction(null, create);
     expect(res?.ok).toBe(true);
-    expect(state.calls).toEqual(["createUser", "upsertRole"]);
+    expect(state.calls).toEqual(["createUser:user", "upsertRole"]);
+  });
+  it("give Neon's admin flag only after the admin app role is saved", async () => {
+    state.access = staff("admin");
+    const res = await actions.createStaffAction(null, fd({ name: "A", email: "a@example.com", password: "a-long-password-1", role: "admin" }));
+    expect(res?.ok).toBe(true);
+    expect(state.calls).toEqual(["createUser:user", "upsertRole", "setRole:admin"]);
+  });
+  it("remove a new account again if its role cannot be saved", async () => {
+    state.access = staff("admin");
+    state.failRoleSave = true;
+    const res = await actions.createStaffAction(null, create);
+    expect(res?.ok).toBe(false);
+    expect(state.calls).toEqual(["createUser:user", "removeUser"]);
+  });
+  it("change a role: app role first, then Neon's flag", async () => {
+    state.access = staff("admin");
+    expect((await actions.setRoleAction(null, fd({ userId: "u1", role: "admin" })))?.ok).toBe(true);
+    expect(state.calls).toEqual(["upsertRole", "setRole:admin"]);
+  });
+  it("refuse to change the role of an account that does not exist", async () => {
+    state.access = staff("admin");
+    state.target = null;
+    expect((await actions.setRoleAction(null, fd({ userId: "ghost", role: "officer" })))?.ok).toBe(false);
+    expect(state.calls).toEqual([]);
+  });
+  it("never demote or disable the last admin", async () => {
+    state.access = staff("admin");
+    state.target = { role: "admin", authRole: "admin", disabled: false };
+    state.admins = 1;
+    expect((await actions.setRoleAction(null, fd({ userId: "other-admin", role: "officer" })))?.message).toMatch(/last admin/);
+    expect((await actions.setDisabledAction(null, fd({ userId: "other-admin", disabled: "true" })))?.message).toMatch(/last admin/);
+    expect(state.calls).toEqual([]);
+  });
+  it("set a password and sign the user out elsewhere", async () => {
+    state.access = staff("admin");
+    expect((await actions.setPasswordAction(null, fd({ userId: "u1", password: "another-long-password" })))?.ok).toBe(true);
+    expect(state.calls).toEqual(["setUserPassword", "revokeUserSessions"]);
   });
   it("validate input before calling Neon Auth", async () => {
     state.access = staff("admin");

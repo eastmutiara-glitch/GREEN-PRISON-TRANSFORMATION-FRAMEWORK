@@ -45,6 +45,7 @@ export type AdminApi = {
   unbanUser(input: { userId: string }): Result;
   setUserPassword(input: { userId: string; newPassword: string }): Result;
   revokeUserSessions(input: { userId: string }): Result;
+  removeUser(input: { userId: string }): Result;
 };
 
 export function getAdminApi(): AdminApi {
