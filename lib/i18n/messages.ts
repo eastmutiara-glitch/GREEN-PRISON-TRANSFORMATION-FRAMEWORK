@@ -526,7 +526,7 @@ export const ms: Messages = {
     largestSource: (label) => `${label} ialah sumber terbesar`,
     categoryDescription: "Sisa makanan mengikut kategori, kg bagi julat yang dipilih",
     preventionTitle: "Pencegahan berbanding garis asas",
-    preventionDescription: "Dijejaki berasingan daripada pelencongan supaya tiada kilogram dikira dua kali.",
+    preventionDescription: "Dijejaki berasingan daripada sisa diselamatkan supaya tiada kilogram dikira dua kali.",
     observedAverage: "Purata yang dicerap",
     belowBaselineShort: "Di bawah garis asas",
     aboveBaselineShort: "Melebihi garis asas",
@@ -559,14 +559,14 @@ export const ms: Messages = {
     howCalculated: "Bagaimana ini dikira?",
     na: "T/B",
     noData: "Tiada rekod dalam julat ini",
-    divertedTitle: "Sisa dilencongkan",
+    divertedTitle: "Sisa diselamatkan",
     divertedNote: "Dikompos + pemulihan makanan lain yang disahkan",
     divertedHow: "Jumlah sisa makanan yang dikompos dan pemulihan sisa makanan lain yang disahkan dalam julat yang dipilih.",
     rateTitle: "Kadar pemulihan sumber",
     rateNoWaste: "Tiada sisa makanan dijana, jadi tiada kadar",
     rateOf: (kg) => `daripada ${kg} kg sisa makanan yang dijana`,
     rateHow:
-      "Sisa makanan dilencongkan ÷ jumlah sisa makanan dijana × 100. Dipaparkan sebagai T/B (tidak berkenaan) jika tiada sisa dijana.",
+      "Sisa makanan diselamatkan ÷ jumlah sisa makanan dijana × 100. Dipaparkan sebagai T/B (tidak berkenaan) jika tiada sisa dijana.",
     savingsTitle: "Penjimatan kos bersih",
     savingsIncomplete: (days) => `Input kewangan tidak lengkap bagi ${days} hari`,
     savingsNegative: "Kos bersih: kos intervensi melebihi perbelanjaan yang dielakkan",
@@ -577,7 +577,7 @@ export const ms: Messages = {
     emissionsNote: (factor) => `Anggaran kasar tapak pelupusan pada ${factor} tCO2e/t`,
     emissionsTag: "Andaian, belum disahkan",
     emissionsHow:
-      "Sisa makanan dilencongkan dalam tan × faktor pelepasan tapak pelupusan yang bersifat ilustrasi dan belum disahkan. Bukan pelepasan bersih dielakkan yang telah disahkan.",
+      "Sisa makanan diselamatkan dalam tan × faktor pelepasan tapak pelupusan yang bersifat ilustrasi dan belum disahkan. Bukan pelepasan bersih dielakkan yang telah disahkan.",
     trainedTitle: "Banduan dilatih",
     trainedNone: "Tiada bilangan latihan direkodkan",
     trainedNote: "Baru dilatih, dikira sekali sahaja (agregat)",
@@ -639,7 +639,7 @@ export const ms: Messages = {
     tableLabel: "Jadual rekod",
     colDate: "Tarikh",
     colFood: "Makanan kg",
-    colDiverted: "Dilencong kg",
+    colDiverted: "Diselamat kg",
     colRecyclables: "Kitar sm. kg",
     colTrained: "Dilatih",
     colActions: "Tindakan",
@@ -649,7 +649,7 @@ export const ms: Messages = {
     deleteAria: (date) => `Padam rekod bagi ${date}`,
     deleteTitle: (date) => `Padam rekod bagi ${date}?`,
     deleteBody: (food, diverted) =>
-      `Tindakan ini membuang ${food} kg sisa makanan dan ${diverted} kg sisa dilencongkan daripada jumlah. KPI dan carta akan dikemas kini. Tindakan ini tidak boleh dibatalkan.`,
+      `Tindakan ini membuang ${food} kg sisa makanan dan ${diverted} kg sisa diselamatkan daripada jumlah. KPI dan carta akan dikemas kini. Tindakan ini tidak boleh dibatalkan.`,
     deleteConfirm: "Padam rekod",
     showMore: (n) => `Tunjuk lagi (${n} lagi)`,
     browserOnly: "Disimpan dalam pelayar ini sahaja. Memadam data pelayar akan memadam rekod ini.",
@@ -690,8 +690,8 @@ export const ms: Messages = {
     emissions: "Pelepasan tapak pelupusan dielakkan",
     illustrative: "Anggaran ilustrasi",
     note1:
-      "Pelencongan dan pengkomposan tidak semestinya mengurangkan kos pembelian makanan. Penjimatan mengandaikan kos sekilogram yang anda masukkan benar-benar boleh dielakkan.",
-    note2: "Pencegahan dan pelencongan dikira berasingan supaya kilogram yang sama tidak dikira dua kali.",
+      "Penyelamatan sisa dan pengkomposan tidak semestinya mengurangkan kos pembelian makanan. Penjimatan mengandaikan kos sekilogram yang anda masukkan benar-benar boleh dielakkan.",
+    note2: "Pencegahan sisa dan sisa diselamatkan dikira berasingan supaya kilogram yang sama tidak dikira dua kali.",
   },
   advisor: {
     title: "Penasihat Kelestarian AI",
@@ -824,7 +824,7 @@ export const ms: Messages = {
     recs: {
       vegetablePrepKg: "Semak langkah pemangkasan dan penyediaan sayur-sayuran bersama kakitangan dapur.",
       fishPrepKg: "Semak hasil penyediaan ikan dan sama ada hasil sampingan boleh dipulihkan.",
-      riceKg: "Bandingkan kuantiti nasi yang dimasak dengan bilangan penghuni harian.",
+      riceKg: "Bandingkan kuantiti nasi yang dimasak dengan bilangan banduan harian.",
       leftoverVegKg:
         "Semak saiz hidangan sayur-sayuran berbanding apa yang dimakan, tanpa mengurangkan keperluan pemakanan.",
     },
