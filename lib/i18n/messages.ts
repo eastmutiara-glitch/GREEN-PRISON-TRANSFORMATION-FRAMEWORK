@@ -67,20 +67,20 @@ export const en = {
   access: {
     noRoleTitle: "Your account has no role yet",
     noRoleBody:
-      "You are signed in, but an admin has not given your account a role (officer, director or admin). Ask the GREENPRISON AI admin to set one.",
+      "You are signed in, but an admin has not given your account a role (officer, director or admin). Ask the system admin to set one.",
     forbiddenTitle: "Your role cannot open this page",
-    forbiddenBody: "This page is for other roles. If you need it for your work, ask the GREENPRISON AI admin.",
+    forbiddenBody: "This page is for other roles. If you need it for your work, ask the system admin.",
   },
   signIn: {
-    notSetUp: "Sign-in is not set up on this deployment yet, so the app is closed. Ask the GREENPRISON AI admin.",
+    notSetUp: "Sign-in is not set up on this deployment yet, so the app is closed. Ask the system admin.",
     noSignUp:
-      "Accounts are created by the GREENPRISON AI admin. There is no public sign-up. Forgotten your password? Ask the admin to set a new one.",
+      "Accounts are created by the system admin. There is no public sign-up. Forgotten your password? Ask the admin to set a new one.",
     demoOnly: "MVP with demonstration data only. Not actual Kajang Prison results.",
     email: "Work email",
     password: "Password",
     submit: "Sign in",
     submitting: "Signing in…",
-    errNotSetUp: "Sign-in is not set up on this deployment yet. Ask the GREENPRISON AI admin.",
+    errNotSetUp: "Sign-in is not set up on this deployment yet. Ask the system admin.",
     errInvalid: "Enter your work email address and password.",
     errTooMany: (minutes: number) =>
       `Too many failed attempts. Wait ${minutes} minutes and try again, or ask an admin to check your account.`,
@@ -92,7 +92,7 @@ export const en = {
   },
   notFound: {
     title: "Page not found",
-    body: "This address does not exist in GREENPRISON AI.",
+    body: "This address does not exist in GREEN PRISON DASHBOARD.",
     link: "Go to the dashboard",
   },
   error: {
@@ -468,22 +468,22 @@ export const ms: Messages = {
   access: {
     noRoleTitle: "Akaun anda belum diberikan peranan",
     noRoleBody:
-      "Anda telah log masuk, tetapi pentadbir belum memberikan peranan (pegawai, pengarah atau pentadbir) kepada akaun anda. Sila minta pentadbir GREENPRISON AI menetapkannya.",
+      "Anda telah log masuk, tetapi pentadbir belum memberikan peranan (pegawai, pengarah atau pentadbir) kepada akaun anda. Sila minta pentadbir sistem menetapkannya.",
     forbiddenTitle: "Peranan anda tidak dibenarkan membuka halaman ini",
     forbiddenBody:
-      "Halaman ini adalah untuk peranan lain. Jika anda memerlukannya untuk tugas anda, sila hubungi pentadbir GREENPRISON AI.",
+      "Halaman ini adalah untuk peranan lain. Jika anda memerlukannya untuk tugas anda, sila hubungi pentadbir sistem.",
   },
   signIn: {
     notSetUp:
-      "Log masuk belum disediakan pada pelaksanaan ini, jadi aplikasi ditutup. Sila hubungi pentadbir GREENPRISON AI.",
+      "Log masuk belum disediakan pada pelaksanaan ini, jadi aplikasi ditutup. Sila hubungi pentadbir sistem.",
     noSignUp:
-      "Akaun diwujudkan oleh pentadbir GREENPRISON AI. Tiada pendaftaran awam. Terlupa kata laluan? Minta pentadbir menetapkan kata laluan baharu.",
+      "Akaun diwujudkan oleh pentadbir sistem. Tiada pendaftaran awam. Terlupa kata laluan? Minta pentadbir menetapkan kata laluan baharu.",
     demoOnly: "MVP dengan data demonstrasi sahaja. Bukan keputusan sebenar Penjara Kajang.",
     email: "E-mel rasmi",
     password: "Kata laluan",
     submit: "Log masuk",
     submitting: "Sedang log masuk…",
-    errNotSetUp: "Log masuk belum disediakan pada pelaksanaan ini. Sila hubungi pentadbir GREENPRISON AI.",
+    errNotSetUp: "Log masuk belum disediakan pada pelaksanaan ini. Sila hubungi pentadbir sistem.",
     errInvalid: "Masukkan alamat e-mel rasmi dan kata laluan anda.",
     errTooMany: (minutes) =>
       `Terlalu banyak cubaan yang gagal. Tunggu ${minutes} minit dan cuba lagi, atau minta pentadbir menyemak akaun anda.`,
@@ -495,7 +495,7 @@ export const ms: Messages = {
   },
   notFound: {
     title: "Halaman tidak dijumpai",
-    body: "Alamat ini tidak wujud dalam GREENPRISON AI.",
+    body: "Alamat ini tidak wujud dalam DASHBOARD PENJARA HIJAU.",
     link: "Pergi ke papan pemuka",
   },
   error: {
