@@ -292,7 +292,7 @@ Mockup items the brief places out of scope are left out: institution comparison,
 | Prompt injection / unsafe output | No free text in; output shape validated; shown as plain text only |
 | Information leakage | Generic messages + ref codes; stack traces only in logs |
 | Sensitive data | Synthetic, aggregate data only; no personal fields exist in the model |
-| CSRF | Not applicable: no sign-in or cookies, and the only route is a read-only POST |
+| CSRF | Session cookies are HTTP-only and `SameSite=Lax` or stricter (Neon Auth SDK); server actions check the request origin (Next.js); the only cookie-authenticated route is a JSON POST |
 | SQL injection | Not applicable: no database |
 
 ---
@@ -308,8 +308,8 @@ Decisions recorded 3 Dec 2026, from the project owner's approval of the recommen
 | D3 | Independent code review | **Decided:** ChatGPT Codex if available, otherwise a fresh review session labelled as a weaker check | Ticket 11 |
 | D4 | GitHub repository | **Decided:** the owner's existing **public** repo `eastmutiara-glitch/GREEN-PRISON-TRANSFORMATION-FRAMEWORK` (replaces the earlier private-repo plan) | Ticket 12 pushes the code there. Anyone can read it, so it must never hold secrets or prison data |
 | D5 | Database | **Decided:** Neon Postgres, Singapore region. Created directly in Neon, not through the Vercel integration (see D5 update) | Tickets 14 to 18 |
-| D6 | Sign-in provider | **Open.** Recommended: Neon Auth (managed Better Auth). Fallback: Auth.js | Ticket 15 |
-| D7 | Sign-in method and accounts | **Open.** Recommended: email and password, accounts created by an admin, no public sign-up | Ticket 15 |
+| D6 | Sign-in provider | **Decided (4 Dec 2026): Neon Auth** (managed Better Auth), as recommended. App roles in a `user_roles` table (see D6 update) | Ticket 15 |
+| D7 | Sign-in method and accounts | **Decided (4 Dec 2026):** email and password, accounts created by an admin, no public sign-up, as recommended | Ticket 15 |
 | D8 | Department data approval | **Open, owner action.** Approval needed before any real (non-demo) Kajang data is entered | Entering real data; production use |
 | D9 | Update `brief.md` for v1.1 scope | **Decided (4 Dec 2026):** yes, a short v1.1 scope section | Ticket 14 |
 
@@ -329,6 +329,14 @@ Decisions recorded 3 Dec 2026, from the project owner's approval of the recommen
 **D6. Sign-in provider.** *Recommended: Neon Auth*, Neon's managed version of the Better Auth library. Users and sessions are stored in the same Neon database (`neon_auth` schema), so they branch with the data, and *Build With Me* uses it too. Its Admin plugin is listed as supported, so admins can create users and set roles. Check before relying on it: it is offered only in AWS regions, so confirm it is available for a Singapore project, and some Better Auth plugins are not yet supported ([Neon Auth roadmap](https://neon.com/docs/auth/roadmap)). *Fallback: Auth.js* with a Drizzle adapter in the same database. It is more code to own, but it does not depend on Neon's auth service.
 
 **D7. Sign-in method.** Recommended: email and password. An admin creates each account, and there is no public sign-up page. Passwords are hashed by the auth library (book 3.7), sign-in attempts are rate-limited, and sessions use secure, HTTP-only cookies that other sites cannot use. Google sign-in is left out, because staff may not use personal Google accounts for work.
+
+**D6/D7 update (4 Dec 2026, ticket 15).** The owner approved the recommendations. Findings while building:
+- Neon Auth is available in AWS Singapore and is enabled on the Neon `dev` branch only (public sign-up switched off there). Production `main` is set up by the owner when ticket 15 is released.
+- Neon's Admin plugin supports only its own roles ("admin" and "user"); custom roles are on Neon's roadmap. So the app role (officer, director, admin) is stored in a `user_roles` table (migration `0001`). App admins also get Neon's "admin" role, which Neon requires for its account-management calls. A user with no `user_roles` row has no access, except that a user marked admin in the Neon Console counts as admin, so the first admin on a branch can be set up.
+- Neon Auth's own rate limiting is not documented for the managed service, so sign-in attempts are counted in Postgres (`sign_in_attempts`, email stored only as a SHA-256 hash): 5 failures per email or 20 per network address in 15 minutes.
+- The browser can reach only "get session" and "sign out" through `/api/auth`. Sign-in goes through a server action that applies the rate limit; sign-up, account deletion and admin calls from the browser are refused.
+- Password reset by email is not built. Neon supports it only through its pre-built UI components and needs a custom email provider for production. An admin sets a new password instead.
+- Each branch has its own users, so dev accounts do not exist on `main`.
 
 **D8. Department data approval.** The app stores **aggregated operational figures only**: kilograms, ringgit and headcounts of newly trained inmates. There are no inmate names, IDs, photos or case details, and the schema has no columns for them. Even so, putting real Kajang Prison figures in a cloud database outside the Department's own systems may need approval from the Malaysia Prison Department, and may fall under government data-handling rules. Until that approval is in writing, the database holds **demonstration data only**, and the "Demo data" banner stays on.
 
@@ -367,7 +375,8 @@ Environment variables:
 | `AI_LIVE_ENABLED` | Vercel (server) | `false` |
 | `DATABASE_URL` | Vercel (server), set by the owner: Production = Neon `main`, Preview/Development = Neon `dev` | pooled connection string, never in code or Git |
 | `DATABASE_URL_UNPOOLED` | Optional, not set yet | direct (unpooled) connection string, preferred by `npm run db:migrate` when present |
-| Neon Auth variables (names from Neon's setup page) | Vercel (server) | set at ticket 15 |
+| `NEON_AUTH_BASE_URL` | Vercel (server): Preview/Development = Neon `dev` Auth URL (set 4 Dec 2026); Production = Neon `main` Auth URL (owner, at release) | none; without it the app stays closed |
+| `NEON_AUTH_COOKIE_SECRET` | Vercel (server), sensitive: Preview set 4 Dec 2026; Production needs its own value (owner, at release) | none, 32+ characters |
 
 All Vercel previews share the Neon `dev` branch; production uses `main`, so previews never touch production data (book 4.11). The Vercel–Neon integration, which would give each preview its own branch, is not installed (D5 update). Migrations are generated as SQL files (`drizzle-kit generate`), reviewed, and rehearsed on a branch. **Never use `drizzle-kit push`.** The owner applies migrations to production; the coding agent never holds the production connection string.
 
@@ -398,7 +407,7 @@ v1 goes online first in its browser-storage form, so the mockups and current scr
 | 12 | GitHub repository | Full history pushed, no secrets or prison data, `.env.example` present | D4 | Done |
 | 13 | Vercel preview of v1 + smoke test | Imported to Vercel with `AI_LIVE_ENABLED=false`. Opens on laptop and phone. Smoke test 24/24 on the preview. A deliberate error appears in Vercel logs. Mockups load at `/mockups/index.html` | Ticket 12; owner imports to Vercel | Done 3 Dec 2026 (https://greenprison-ai.vercel.app, public, smoke test 24/24; Vercel-log check still open) |
 | 14 | Neon database set up | Neon project in Singapore, created directly in Neon (no Vercel integration, D5 update). `DATABASE_URL` set on Vercel only. Drizzle installed. Schema (section 15) as the first generated migration, reviewed. Seed script loads the 28 demo days, marked demo, into the `dev` branch only. Previews share the Neon `dev` branch. brief.md updated (D9) | D5, D9 | Done 4 Dec 2026 (PR #3; Neon `dev` migrated and seeded, production `main` not yet) |
-| 15 | Staff sign-in with roles | Sign-in page, and no public sign-up. Admin creates accounts and sets roles (officer, director, admin). Every page and server action checks the session and the role on the server. Sign-in attempts are rate-limited. Signed-out users are sent to sign-in | D6, D7 | Not started |
+| 15 | Staff sign-in with roles | Sign-in page, and no public sign-up. Admin creates accounts and sets roles (officer, director, admin). Every page and server action checks the session and the role on the server. Sign-in attempts are rate-limited. Signed-out users are sent to sign-in | D6, D7 | Built 4 Dec 2026, in review (pull request open); Neon `dev` migrated to `0001`; production waits for the owner |
 | 16 | Records move to the database | Data Entry and the Dashboard read and write Postgres through server actions. Zod runs on the server. Officer or admin role is needed to write. One record per date is enforced by a unique constraint. Every change records who made it and when. "Reset to demo data" is admin-only and only affects demo rows. localStorage is no longer used for records | Tickets 14, 15 | Not started |
 | 17 | Insights and AI limits in the database | The latest insight is stored in Postgres and shared by all staff, with stale detection kept. A per-user AI request count is kept in Postgres (closes D1's gap). Live AI still off until D2 | Ticket 16 | Not started |
 | 18 | v1.1 hardening and review | Security checklist (4.4) re-run for sign-in, roles and database. Role tests for every route. Smoke test updated to sign in and passes on a preview. Independent review, with findings fixed | Ticket 17, D3 | Not started |

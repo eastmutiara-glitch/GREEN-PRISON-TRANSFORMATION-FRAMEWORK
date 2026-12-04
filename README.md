@@ -42,6 +42,11 @@ npm run dev                  # open http://localhost:3000
 | `AI_LIVE_ENABLED` | Server only | `false` | Live AI runs only when this is exactly `true` |
 | `OPENAI_API_KEY` | Server only | none | OpenAI key. Never commit it and never prefix it with `NEXT_PUBLIC_` |
 | `OPENAI_MODEL` | Server only | none | The OpenAI model id to use |
+| `DATABASE_URL` | Server only | none | Neon connection string (see below) |
+| `NEON_AUTH_BASE_URL` | Server only | none | Neon Auth URL of the same Neon branch as `DATABASE_URL` |
+| `NEON_AUTH_COOKIE_SECRET` | Server only | none | 32+ random characters (`openssl rand -base64 32`), different per environment |
+
+Without `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET` the app stays closed: every page sends you to the sign-in page, which says sign-in is not set up.
 
 **Live AI is off by default. Do not set `AI_LIVE_ENABLED=true` on the public Vercel deployment.** This MVP has no database, so it cannot enforce a reliable rate limit across Vercel's many server instances (see ARCHITECTURE.md, decision D1). Switch live AI on only for a supervised demo, and set a monthly spending limit in your OpenAI account first.
 
@@ -58,9 +63,27 @@ v1.1 adds a Neon Postgres database (Singapore). The pages still use browser stor
   4. Production (`main`) is migrated only by the owner, after review, with a backup branch taken first.
 - **Demo data:** `npm run db:seed` loads the 28 demo days, all marked demo. It is safe to re-run: dates that already have a record are left unchanged. Run it against `dev` only; production is not seeded until ticket 16.
 
+## Staff sign-in (v1.1, ticket 15)
+
+Every page needs a signed-in staff account. Sign-in uses Neon Auth (managed Better Auth) with email and password. There is no public sign-up: an admin creates each account on **Staff accounts** and gives the first password in person.
+
+| Role | Can do |
+| --- | --- |
+| Officer | Dashboard, simulator, AI Advisor, add/edit/delete daily records |
+| Director | Dashboard, simulator, AI Advisor (no data entry) |
+| Admin | Everything, plus reset demo data and manage staff accounts |
+
+- Roles are stored in the `user_roles` table. An account with no role can sign in but sees only "no role yet".
+- Every page, server action and the AI route check the session and role on the server (`lib/auth/staff.ts`).
+- Sign-in is rate-limited in Postgres: 5 failed attempts per email, or 20 per network address, in 15 minutes.
+- The browser can reach only two Neon Auth endpoints through `/api/auth` (read session, sign out). Sign-in, sign-up and admin calls from the browser are refused.
+- Forgotten password: an admin sets a new one on **Staff accounts**. Password reset by email is not built.
+
+**First admin on a new Neon branch** (once per branch, owner only): Neon Auth cannot set a password from outside the app, so in the Neon Console for that branch: (1) **Auth → Settings**, turn sign-up on; (2) create your account with a sign-up request to the branch's Auth URL (see ticket 15 notes in the PR); (3) turn sign-up off again; (4) **Auth → Users → Make admin**. A user marked admin in Neon with no `user_roles` row counts as an app admin, so you can then create everyone else in the app.
+
 ## Reset the demo
 
-On the Data Entry page, select **Reset to sample data** and confirm. This replaces every record in that browser with the 28-day demo dataset and clears the latest insight.
+On the Data Entry page, an admin selects **Reset to sample data** and confirms. This replaces every record in that browser with the 28-day demo dataset and clears the latest insight.
 
 ## Checks
 
@@ -69,7 +92,7 @@ npm run typecheck      # TypeScript strict
 npm test               # calculation, validation, storage, AI-route and database tests
 npm run build          # production build
 npm run check:bundle   # after a build: no secrets in the browser bundle
-npm run smoke -- http://localhost:3000   # browser smoke test (needs Chrome and a running app)
+npm run smoke -- http://localhost:3000   # browser smoke test (needs Chrome and a running app; does not sign in yet, ticket 18)
 ```
 
 ## Deploy to Vercel
@@ -81,6 +104,7 @@ npm run smoke -- http://localhost:3000   # browser smoke test (needs Chrome and 
 
 ## Security notes
 
-- The only server route is `POST /api/insights`. It is off unless configured, accepts only the three preset questions and aggregated figures (no daily rows, no free text), limits body size, validates input and output with Zod, caps output length and returns safe errors with a reference code. Details go to the server logs only.
+- `/api/insights` needs a signed-in staff account (401 signed out, 403 without a role).
+- The AI route `POST /api/insights` is off unless configured, accepts only the three preset questions and aggregated figures (no daily rows, no free text), limits body size, validates input and output with Zod, caps output length and returns safe errors with a reference code. Details go to the server logs only.
 - AI output is shown as plain text and is treated as advisory. Recommendations need officer review for food safety and security.
 - `.env*` files are ignored by Git, except `.env.example`.

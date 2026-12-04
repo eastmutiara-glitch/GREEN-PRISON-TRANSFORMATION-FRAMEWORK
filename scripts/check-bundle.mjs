@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const needles = ["OPENAI_API_KEY", process.env.OPENAI_API_KEY, "DATABASE_URL", process.env.DATABASE_URL, process.env.DATABASE_URL_UNPOOLED].filter((s) => s && s.length > 6);
+const needles = ["OPENAI_API_KEY", process.env.OPENAI_API_KEY, "DATABASE_URL", process.env.DATABASE_URL, process.env.DATABASE_URL_UNPOOLED, "NEON_AUTH_COOKIE_SECRET", process.env.NEON_AUTH_COOKIE_SECRET].filter((s) => s && s.length > 6);
 const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
 const hits = walk(".next/static").filter((f) => needles.some((n) => readFileSync(f, "utf8").includes(n)));
 if (hits.length) {
