@@ -4,27 +4,26 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { FormAlert } from "@/components/layout/auth-card";
+import { useI18n } from "@/lib/i18n/client";
 import { requestResetAction } from "./actions";
 
 export function ForgotForm() {
   const [state, formAction, pending] = useActionState(requestResetAction, null);
+  const { t } = useI18n();
   if (state && "sent" in state) {
     return (
-      <FormAlert tone="ok">
-        If that email has a GREENPRISON AI account, a link to set a new password is on its way. It works for one
-        hour. Check the spam folder if it does not arrive within a few minutes.
-      </FormAlert>
+      <FormAlert tone="ok">{t.auth.sent}</FormAlert>
     );
   }
   return (
     <form action={formAction} className="space-y-4" noValidate>
       <div>
-        <Label htmlFor="email">Work email</Label>
+        <Label htmlFor="email">{t.signIn.email}</Label>
         <Input id="email" name="email" type="email" autoComplete="username" required maxLength={254} />
       </div>
       {state && "error" in state && <FormAlert tone="error">{state.error}</FormAlert>}
       <Button type="submit" disabled={pending} className="w-full">
-        {pending ? "Sending…" : "Email me a link"}
+        {pending ? t.auth.sending : t.auth.sendLink}
       </Button>
     </form>
   );

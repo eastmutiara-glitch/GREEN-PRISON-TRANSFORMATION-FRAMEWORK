@@ -7,6 +7,7 @@ import { getDb } from "@/db/client";
 import { SIGN_IN_PATH } from "@/lib/auth/paths";
 import { beginSignInAttempt, clientIp, hashEmail, markSignInSucceeded, WINDOW_MINUTES } from "@/lib/auth/rate-limit";
 import { authConfigured, getAuth } from "@/lib/auth/server";
+import { getMessages } from "@/lib/i18n/server";
 
 /** Error details safe for logs: never the form data. */
 function safeError(e: unknown) {
@@ -27,11 +28,12 @@ const signInSchema = z.object({
 });
 
 export async function signInAction(_prev: SignInState, formData: FormData): Promise<SignInState> {
+  const t = (await getMessages()).signIn;
   if (!authConfigured()) {
-    return { error: "Sign-in is not set up on this deployment yet. Ask the GREENPRISON AI admin." };
+    return { error: t.errNotSetUp };
   }
   const parsed = signInSchema.safeParse({ email: formData.get("email"), password: formData.get("password") });
-  if (!parsed.success) return { error: "Enter your work email address and password." };
+  if (!parsed.success) return { error: t.errInvalid };
   const { email, password } = parsed.data;
 
   const ref = crypto.randomUUID().slice(0, 8);
@@ -40,7 +42,7 @@ export async function signInAction(_prev: SignInState, formData: FormData): Prom
     const key = { emailHash: hashEmail(email), ip: clientIp(await headers()) };
     const attempt = await beginSignInAttempt(db, key);
     if (attempt === null) {
-      return { error: `Too many failed attempts. Wait ${WINDOW_MINUTES} minutes and try again, or ask an admin to check your account.` };
+      return { error: t.errTooMany(WINDOW_MINUTES) };
     }
     const { error } = await getAuth().signIn.email({ email, password });
     if (!error) await markSignInSucceeded(db, attempt);
@@ -48,21 +50,21 @@ export async function signInAction(_prev: SignInState, formData: FormData): Prom
       const code = String((error as { code?: string }).code ?? "");
       if (code.startsWith("NETWORK_")) {
         console.error(`[sign-in ${ref}] auth service unreachable`, code);
-        return { error: `The sign-in service could not be reached. Try again shortly. (ref ${ref})` };
+        return { error: t.errUnreachable(ref) };
       }
       const status = Number((error as { status?: number }).status ?? 0);
       if (isCredentialFailure(code, status)) {
         // Same message for a wrong password, an unknown email or a disabled account.
-        return { error: "Wrong email or password, or the account is disabled." };
+        return { error: t.errCredentials };
       }
       // Anything else is a set-up problem (for example this web address is not a trusted domain).
       const message = String((error as { message?: string }).message ?? "").slice(0, 120);
       console.error(`[sign-in ${ref}] refused by auth service`, { code, status, message });
-      return { error: `Sign-in could not be completed on this web address. Ask the admin to check the sign-in set-up. (ref ${ref})` };
+      return { error: t.errSetUp(ref) };
     }
   } catch (e) {
     console.error(`[sign-in ${ref}]`, safeError(e));
-    return { error: `Sign-in failed because of a server problem. Try again shortly. (ref ${ref})` };
+    return { error: t.errServer(ref) };
   }
   redirect("/");
 }

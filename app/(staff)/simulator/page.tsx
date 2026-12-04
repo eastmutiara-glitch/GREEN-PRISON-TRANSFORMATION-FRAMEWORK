@@ -8,6 +8,7 @@ import { Input, Label } from "@/components/ui/input";
 import { SIMULATOR_DEFAULTS } from "@/lib/assumptions";
 import { simulate } from "@/lib/calculations";
 import { fmtNum, fmtRm } from "@/lib/format";
+import { useI18n } from "@/lib/i18n/client";
 
 type Key = "targetPct" | "baselineDailyKg" | "operatingDays" | "avoidableCostPerKgRm" | "emissionsFactor";
 const DEFAULTS: Record<Key, string> = {
@@ -26,6 +27,8 @@ const bad = (s: string, max?: number, whole = false) => {
 
 export default function SimulatorPage() {
   const [v, setV] = useState(DEFAULTS);
+  const { t } = useI18n();
+  const m = t.simulator;
   const set = (k: Key) => (e: React.ChangeEvent<HTMLInputElement>) => setV((s) => ({ ...s, [k]: e.target.value }));
   const r = simulate({
     targetPct: parse(v.targetPct),
@@ -61,8 +64,8 @@ export default function SimulatorPage() {
       <p id={`${k}-hint`} className={`mt-1 text-[13px] ${bad(v[k], opts.max, opts.whole) ? "text-danger" : "text-muted"}`}>
         {bad(v[k], opts.max, opts.whole)
           ? opts.whole
-            ? "Enter a whole number of 0 or more."
-            : `Enter a number from 0${opts.max !== undefined ? ` to ${opts.max}` : ""}.`
+            ? m.errWhole
+            : m.errRange(opts.max)
           : hint}
       </p>
     </div>
@@ -70,13 +73,13 @@ export default function SimulatorPage() {
 
   return (
     <>
-      <PageHeader title="Waste reduction and impact simulator" description="Scenario only. These are estimates, not recorded performance." />
+      <PageHeader title={m.title} description={m.description} />
       <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
         <Card>
-          <CardTitle>Scenario inputs</CardTitle>
-          <CardDescription>Change any value. Results update immediately. No AI is used on this page.</CardDescription>
+          <CardTitle>{m.inputsTitle}</CardTitle>
+          <CardDescription>{m.inputsDescription}</CardDescription>
           <Label htmlFor="targetRange">
-            Waste prevention target: <span className="text-ink">{v.targetPct || "—"}%</span>
+            {m.targetSlider} <span className="text-ink">{v.targetPct || "—"}%</span>
           </Label>
           <input
             id="targetRange"
@@ -90,28 +93,28 @@ export default function SimulatorPage() {
             aria-describedby="targetPct-hint"
           />
           <div className="grid gap-3 sm:grid-cols-2">
-            {field("targetPct", "Target (%)", "0 to 100.", { max: 100 })}
-            {field("baselineDailyKg", "Baseline daily waste (kg)", "Preliminary 760 kg/day, subject to validation.")}
-            {field("operatingDays", "Operating days", "Whole days, for example 365 for a year.", { step: "1", whole: true })}
-            {field("avoidableCostPerKgRm", "Avoidable cost per kg (RM)", "Assumption. Leave blank until you have a figure.", { placeholder: "Not set" })}
-            {field("emissionsFactor", "Landfill emissions factor (tCO2e/t)", "Illustrative, unvalidated assumption.")}
+            {field("targetPct", m.target, m.targetHint, { max: 100 })}
+            {field("baselineDailyKg", m.baseline, m.baselineHint)}
+            {field("operatingDays", m.days, m.daysHint, { step: "1", whole: true })}
+            {field("avoidableCostPerKgRm", m.cost, m.costHint, { placeholder: t.common.notSet })}
+            {field("emissionsFactor", m.factor, m.factorHint)}
           </div>
           <div className="mt-3 rounded-lg border border-amber-200 bg-gold-light px-3 py-2 text-sm text-gold-dark">
-            <strong>Assumptions in use.</strong> Baseline {v.baselineDailyKg || "—"} kg/day (preliminary). Emissions factor {v.emissionsFactor || "not set"} tCO2e/t
-            (illustrative). Avoidable cost {v.avoidableCostPerKgRm ? `RM ${v.avoidableCostPerKgRm}/kg (your assumption)` : "not set"}.
+            <strong>{m.assumptionsTitle}</strong>
+            {m.assumptions(v.baselineDailyKg || "—", v.emissionsFactor || m.factorNotSet, v.avoidableCostPerKgRm || null)}
           </div>
           <Button variant="outline" className="mt-3" onClick={() => setV(DEFAULTS)}>
-            Reset to defaults
+            {m.resetDefaults}
           </Button>
         </Card>
 
         <Card aria-live="polite">
-          <CardTitle>Scenario result</CardTitle>
+          <CardTitle>{m.resultTitle}</CardTitle>
           {!r ? (
-            <p className="mt-3 text-danger">Enter a target from 0 to 100, a baseline, and a whole number of operating days to see results.</p>
+            <p className="mt-3 text-danger">{m.resultInvalid}</p>
           ) : (
             <>
-              <CardDescription>Daily waste prevented</CardDescription>
+              <CardDescription>{m.dailyPrevented}</CardDescription>
               <p className="font-display text-6xl font-bold leading-none text-emerald whitespace-nowrap">{fmtNum(r.dailyPreventedKg)} kg</p>
               <div className="mt-3 flex h-8 overflow-hidden rounded-md text-[13px] font-semibold" aria-hidden>
                 <span className="flex items-center bg-emerald px-2 text-white whitespace-nowrap" style={{ width: `${pct}%` }}>
@@ -119,24 +122,24 @@ export default function SimulatorPage() {
                 </span>
                 <span className="flex flex-1 items-center bg-slate-200 px-2 whitespace-nowrap">{fmtNum(r.remainingDailyKg)} kg</span>
               </div>
-              <p className="mt-1 text-[13px] text-muted">Green: prevented. Grey: remaining daily waste.</p>
+              <p className="mt-1 text-[13px] text-muted">{m.barLegend}</p>
               <dl className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3">
                 {[
-                  ["Remaining daily waste", `${fmtNum(r.remainingDailyKg)} kg`, null],
-                  ["Waste prevented over period", `${fmtNum(r.periodPreventedKg)} kg`, `${fmtNum(r.periodPreventedKg / 1000, 1)} tonnes`],
-                  ["Potential gross savings", r.grossSavingsRm === null ? "Not set" : fmtRm(r.grossSavingsRm), r.grossSavingsRm === null ? "Enter an avoidable cost per kg" : "Uses your cost assumption"],
-                  ["Landfill emissions avoided", r.emissionsAvoidedT === null ? "Not set" : `${fmtNum(r.emissionsAvoidedT, 1)} tCO2e`, "Illustrative estimate"],
+                  [m.remaining, `${fmtNum(r.remainingDailyKg)} kg`, null],
+                  [m.periodPrevented, `${fmtNum(r.periodPreventedKg)} kg`, `${fmtNum(r.periodPreventedKg / 1000, 1)} ${t.common.tonnes}`],
+                  [m.grossSavings, r.grossSavingsRm === null ? null : fmtRm(r.grossSavingsRm), r.grossSavingsRm === null ? m.enterCost : m.usesCost],
+                  [m.emissions, r.emissionsAvoidedT === null ? null : `${fmtNum(r.emissionsAvoidedT, 1)} tCO2e`, m.illustrative],
                 ].map(([k, val, note]) => (
                   <div key={k} className="rounded-lg bg-canvas p-3">
                     <dt className="text-sm text-muted">{k}</dt>
-                    <dd className={`font-display text-2xl font-bold whitespace-nowrap ${val === "Not set" ? "text-muted" : ""}`}>{val}</dd>
+                    <dd className={`font-display text-2xl font-bold whitespace-nowrap ${val === null ? "text-muted" : ""}`}>{val ?? t.common.notSet}</dd>
                     {note && <dd className="text-[13px] text-muted">{note}</dd>}
                   </div>
                 ))}
               </dl>
               <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted">
-                <li>Diversion and composting do not automatically reduce food purchasing costs. Savings assume the cost per kg you enter is truly avoidable.</li>
-                <li>Prevention and diversion are counted separately, so the same kilogram is not counted twice.</li>
+                <li>{m.note1}</li>
+                <li>{m.note2}</li>
               </ul>
             </>
           )}

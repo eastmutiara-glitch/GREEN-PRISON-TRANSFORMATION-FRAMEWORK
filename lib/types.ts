@@ -42,6 +42,8 @@ export interface SavedInsight extends Insight {
   /** Period of the records the insight was based on. */
   periodFrom?: string | null;
   periodTo?: string | null;
+  /** Interface language the insight was written in. Missing on older saved insights (English). */
+  lang?: "en" | "ms";
 }
 
 export interface StoredState {

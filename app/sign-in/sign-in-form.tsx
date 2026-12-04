@@ -3,18 +3,20 @@
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
+import { useI18n } from "@/lib/i18n/client";
 import { signInAction } from "./actions";
 
 export function SignInForm() {
   const [state, formAction, pending] = useActionState(signInAction, null);
+  const { t } = useI18n();
   return (
     <form action={formAction} className="space-y-4" noValidate>
       <div>
-        <Label htmlFor="email">Work email</Label>
+        <Label htmlFor="email">{t.signIn.email}</Label>
         <Input id="email" name="email" type="email" autoComplete="username" required maxLength={254} />
       </div>
       <div>
-        <Label htmlFor="password">Password</Label>
+        <Label htmlFor="password">{t.signIn.password}</Label>
         <Input id="password" name="password" type="password" autoComplete="current-password" required maxLength={128} />
       </div>
       {state?.error && (
@@ -23,7 +25,7 @@ export function SignInForm() {
         </p>
       )}
       <Button type="submit" disabled={pending} className="w-full">
-        {pending ? "Signing in…" : "Sign in"}
+        {pending ? t.signIn.submitting : t.signIn.submit}
       </Button>
     </form>
   );

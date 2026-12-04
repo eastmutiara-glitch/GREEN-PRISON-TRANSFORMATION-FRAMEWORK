@@ -1,50 +1,31 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { AuthCard, FormAlert } from "@/components/layout/auth-card";
-import { FORGOT_PASSWORD_PATH, SIGN_IN_PATH } from "@/lib/auth/paths";
+import { AuthFooter, ExpiredLinkAlert, NotSetUpAlert } from "@/components/layout/auth-card";
+import { AUTH_LOADING, AuthCard } from "@/components/layout/auth-page";
 import { authConfigured } from "@/lib/auth/server";
 import { ResetForm } from "./reset-form";
 
-export const metadata: Metadata = { title: "Set your password · GREENPRISON AI", referrer: "no-referrer" };
+export const metadata: Metadata = {
+  title: "Set your password / Tetapkan kata laluan · GREEN PRISON DASHBOARD",
+  referrer: "no-referrer",
+};
 
 type Search = Promise<{ token?: string | string[]; error?: string | string[] }>;
 
 async function Body({ searchParams }: { searchParams: Search }) {
   await connection();
-  if (!authConfigured()) {
-    return <FormAlert tone="error">Sign-in is not set up on this deployment yet. Ask the GREENPRISON AI admin.</FormAlert>;
-  }
+  if (!authConfigured()) return <NotSetUpAlert />;
   const sp = await searchParams;
   const token = typeof sp.token === "string" ? sp.token : "";
-  if (sp.error || !token) {
-    return (
-      <FormAlert tone="error">
-        This link has expired or was already used.{" "}
-        <Link href={FORGOT_PASSWORD_PATH} className="font-medium underline">
-          Ask for a new one
-        </Link>
-        .
-      </FormAlert>
-    );
-  }
+  if (sp.error || !token) return <ExpiredLinkAlert />;
   return <ResetForm token={token} />;
 }
 
 export default function ResetPasswordPage({ searchParams }: { searchParams: Search }) {
   return (
-    <AuthCard
-      subtitle="Set your password"
-      footer={
-        <p className="mt-5 text-[13px] text-muted">
-          <Link href={SIGN_IN_PATH} className="font-medium text-navy underline">
-            Back to sign-in
-          </Link>
-        </p>
-      }
-    >
-      <Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>
+    <AuthCard subtitle="subtitleReset" footer={<AuthFooter kind="reset" />}>
+      <Suspense fallback={AUTH_LOADING}>
         <Body searchParams={searchParams} />
       </Suspense>
     </AuthCard>

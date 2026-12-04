@@ -1,10 +1,9 @@
 import { Suspense } from "react";
-import { PageHeader } from "@/components/layout/page-header";
 import { LoadingBlock } from "@/components/loading";
 import { getDb } from "@/db/client";
 import { listStaffAccounts } from "@/lib/auth/accounts";
 import { checkAccess } from "@/lib/auth/staff";
-import { AccountList, CreateAccountForm } from "./accounts-admin";
+import { AccountList, AccountsHeader, CreateAccountForm } from "./accounts-admin";
 
 async function Accounts() {
   // Checked here too, next to the data, not only in the layout.
@@ -22,8 +21,8 @@ async function Accounts() {
 export default function StaffAccountsPage() {
   return (
     <>
-      <PageHeader title="Staff accounts" description="Create accounts and set roles. There is no public sign-up." />
-      <Suspense fallback={<LoadingBlock label="Loading accounts…" />}>
+      <AccountsHeader />
+      <Suspense fallback={<LoadingBlock label="loadingAccounts" />}>
         <Accounts />
       </Suspense>
     </>

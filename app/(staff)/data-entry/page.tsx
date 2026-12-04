@@ -5,16 +5,18 @@ import { PageHeader } from "@/components/layout/page-header";
 import { RecordForm } from "@/components/data-entry/record-form";
 import { RecordTable } from "@/components/data-entry/record-table";
 import { LoadingBlock } from "@/components/loading";
+import { useI18n } from "@/lib/i18n/client";
 import { useStore } from "@/lib/store";
 import type { DailyRecord } from "@/lib/types";
 
 export default function DataEntryPage() {
   const { ready } = useStore();
+  const { t } = useI18n();
   const [editing, setEditing] = useState<DailyRecord | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   return (
     <>
-      <PageHeader title="Data entry" description="Record daily food waste, recovery and green-skills training" />
+      <PageHeader title={t.dataEntry.title} description={t.dataEntry.description} />
       {!ready ? (
         <LoadingBlock />
       ) : (
