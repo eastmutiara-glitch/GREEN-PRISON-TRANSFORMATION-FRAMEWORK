@@ -307,11 +307,11 @@ Decisions recorded 3 Dec 2026, from the project owner's approval of the recommen
 | D2 | OpenAI model | **Deferred** until a live demo is planned | Live AI cannot be switched on until a model is chosen. Tickets 13 and 14 test with live AI off |
 | D3 | Independent code review | **Decided:** ChatGPT Codex if available, otherwise a fresh review session labelled as a weaker check | Ticket 11 |
 | D4 | GitHub repository | **Decided:** the owner's existing **public** repo `eastmutiara-glitch/GREEN-PRISON-TRANSFORMATION-FRAMEWORK` (replaces the earlier private-repo plan) | Ticket 12 pushes the code there. Anyone can read it, so it must never hold secrets or prison data |
-| D5 | Database | **Decided:** Neon Postgres, added through the Vercel integration, Singapore region | Tickets 14 to 18 |
+| D5 | Database | **Decided:** Neon Postgres, Singapore region. Created directly in Neon, not through the Vercel integration (see D5 update) | Tickets 14 to 18 |
 | D6 | Sign-in provider | **Open.** Recommended: Neon Auth (managed Better Auth). Fallback: Auth.js | Ticket 15 |
 | D7 | Sign-in method and accounts | **Open.** Recommended: email and password, accounts created by an admin, no public sign-up | Ticket 15 |
 | D8 | Department data approval | **Open, owner action.** Approval needed before any real (non-demo) Kajang data is entered | Entering real data; production use |
-| D9 | Update `brief.md` for v1.1 scope | **Open.** Recommended: yes, with a short v1.1 scope section | Ticket 14 |
+| D9 | Update `brief.md` for v1.1 scope | **Decided (4 Dec 2026):** yes, a short v1.1 scope section | Ticket 14 |
 
 **D1 update for v1.1.** Once the database exists, AI request counts can live in Postgres (book 4.4: "rate limiting lives in the database"). Ticket 17 adds a per-user limit there, which is an effective limit. Live AI still stays off until D2 is decided and a spending cap is set.
 
@@ -331,6 +331,8 @@ Decisions recorded 3 Dec 2026, from the project owner's approval of the recommen
 **D7. Sign-in method.** Recommended: email and password. An admin creates each account, and there is no public sign-up page. Passwords are hashed by the auth library (book 3.7), sign-in attempts are rate-limited, and sessions use secure, HTTP-only cookies that other sites cannot use. Google sign-in is left out, because staff may not use personal Google accounts for work.
 
 **D8. Department data approval.** The app stores **aggregated operational figures only**: kilograms, ringgit and headcounts of newly trained inmates. There are no inmate names, IDs, photos or case details, and the schema has no columns for them. Even so, putting real Kajang Prison figures in a cloud database outside the Department's own systems may need approval from the Malaysia Prison Department, and may fall under government data-handling rules. Until that approval is in writing, the database holds **demonstration data only**, and the "Demo data" banner stays on.
+
+**D5 update (4 Dec 2026).** The owner created the Neon project `greenprison-ai` (AWS Singapore, Postgres 17, free plan) directly in Neon and set `DATABASE_URL` in Vercel by hand: Production uses the Neon `main` branch; Preview and Development share one Neon `dev` branch. The Vercel–Neon integration is not installed, so previews do **not** get a Neon branch each. Previews still never touch production data. `DATABASE_URL_UNPOOLED` is not set; migrations use `DATABASE_URL` unless it is added.
 
 **D9. Brief.** `brief.md` still lists the database and sign-in as out of scope. Recommended: add a "v1.1 scope" section that records this change, so the brief, the architecture and the tickets agree.
 
@@ -367,7 +369,7 @@ Environment variables:
 | `DATABASE_URL_UNPOOLED` | Vercel (server), added by the Neon integration | used only by migrations |
 | Neon Auth variables (names from Neon's setup page) | Vercel (server) | set at ticket 15 |
 
-With the Neon integration, each Vercel preview can get its own **Neon branch**, so previews never touch production data (book 4.11). Migrations are generated as SQL files (`drizzle-kit generate`), reviewed, and rehearsed on a branch. **Never use `drizzle-kit push`.** The owner applies migrations to production; the coding agent never holds the production connection string.
+All Vercel previews share the Neon `dev` branch; production uses `main`, so previews never touch production data (book 4.11). The Vercel–Neon integration, which would give each preview its own branch, is not installed (D5 update). Migrations are generated as SQL files (`drizzle-kit generate`), reviewed, and rehearsed on a branch. **Never use `drizzle-kit push`.** The owner applies migrations to production; the coding agent never holds the production connection string.
 
 ## 14. Tickets
 
@@ -395,7 +397,7 @@ v1 goes online first in its browser-storage form, so the mockups and current scr
 | 11 | Independent code review | Reviewer gets the code and spec cold. Every finding is fixed or answered | D3 | Done (fresh-session review, a weaker same-vendor check) |
 | 12 | GitHub repository | Full history pushed, no secrets or prison data, `.env.example` present | D4 | Done |
 | 13 | Vercel preview of v1 + smoke test | Imported to Vercel with `AI_LIVE_ENABLED=false`. Opens on laptop and phone. Smoke test 24/24 on the preview. A deliberate error appears in Vercel logs. Mockups load at `/mockups/index.html` | Ticket 12; owner imports to Vercel | Done 3 Dec 2026 (https://greenprison-ai.vercel.app, public, smoke test 24/24; Vercel-log check still open) |
-| 14 | Neon database set up | Neon added through the Vercel integration in Singapore. `DATABASE_URL` set on Vercel only. Drizzle installed. Schema (section 15) as the first generated migration, reviewed. Seed script loads the 28 demo days, marked demo. Preview deployments use Neon branches. brief.md updated (D9) | D5, D9 | Not started |
+| 14 | Neon database set up | Neon added through the Vercel integration in Singapore. `DATABASE_URL` set on Vercel only. Drizzle installed. Schema (section 15) as the first generated migration, reviewed. Seed script loads the 28 demo days, marked demo, into the `dev` branch only. Previews share the Neon `dev` branch. brief.md updated (D9) | D5, D9 | In review (4 Dec 2026) |
 | 15 | Staff sign-in with roles | Sign-in page, and no public sign-up. Admin creates accounts and sets roles (officer, director, admin). Every page and server action checks the session and the role on the server. Sign-in attempts are rate-limited. Signed-out users are sent to sign-in | D6, D7 | Not started |
 | 16 | Records move to the database | Data Entry and the Dashboard read and write Postgres through server actions. Zod runs on the server. Officer or admin role is needed to write. One record per date is enforced by a unique constraint. Every change records who made it and when. "Reset to demo data" is admin-only and only affects demo rows. localStorage is no longer used for records | Tickets 14, 15 | Not started |
 | 17 | Insights and AI limits in the database | The latest insight is stored in Postgres and shared by all staff, with stale detection kept. A per-user AI request count is kept in Postgres (closes D1's gap). Live AI still off until D2 | Ticket 16 | Not started |
@@ -448,7 +450,7 @@ Every check runs on the server, in each server action and route, never only in t
 | `daily_records` | `id`, `record_date` (date, **unique**), `vegetable_prep_kg`, `fish_prep_kg`, `rice_kg`, `leftover_veg_kg`, `composted_kg`, `other_food_recovery_kg` (numeric(10,1), ≥ 0), `recyclables_kg` (nullable), `avoided_expenditure_sen`, `intervention_cost_sen` (integer sen, nullable), `newly_trained_inmates` (integer, nullable), `is_demo` (boolean), `created_by`, `updated_by` (user id), `created_at`, `updated_at` | Check constraints: values ≥ 0; recovery ≤ total food waste. Money is stored as whole sen, never as a floating-point number (book 1.4, 3.2) |
 | `insights` | `id`, `source` (live-ai / rule-based-example), `question`, `findings`, `recommendations`, `limitations` (JSON text arrays), `data_fingerprint`, `period_from`, `period_to`, `created_by`, `created_at` | Latest row is shown. AI text is stored and shown as plain text |
 | `ai_requests` | `user_id`, `created_at` | Counted per user per hour for the rate limit (ticket 17) |
-| `user_roles` (only if Neon Auth's admin roles are not enough) | `user_id`, `role` (officer / director / admin) | One role per user |
+| `user_roles` (only if Neon Auth's admin roles are not enough) | `user_id`, `role` (officer / director / admin) | One role per user. Not in the first migration: decided in ticket 15 with D6 |
 
 There are no inmate tables, no name columns and no ID-number columns. Training is one aggregate number per day.
 

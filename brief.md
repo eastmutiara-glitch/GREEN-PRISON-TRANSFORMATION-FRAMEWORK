@@ -49,6 +49,15 @@ The MVP demonstrates feasibility rather than production readiness. Its purpose i
 - Solar energy, water management, rainwater harvesting and biogas modules.
 - Production deployment using confidential or identifiable prison data.
 
+### In scope — Version 1.1 (added 4 Dec 2026, decision D9)
+
+Version 1.1 moves records to a shared database and adds staff sign-in. It overrides the matching "out of scope" items above; everything else in this brief still applies. Details are in `ARCHITECTURE.md` section 15.
+
+- A Neon Postgres database (Singapore region) for daily records, the latest insight and AI request counts, shared across devices.
+- Staff sign-in with three roles (officer, director, admin). Accounts are created by an admin; there is no public sign-up.
+- Aggregated daily figures only. No inmate names, IDs or personal data in any table. Until the Malaysia Prison Department approves real data in writing (D8), the database holds demonstration data only, marked as demo.
+- Secrets (`DATABASE_URL`, auth secrets) live only in Vercel environment variables, never in Git or the browser.
+
 ## 3. Functionality
 
 ### User stories
