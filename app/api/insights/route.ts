@@ -1,7 +1,8 @@
+import { getDb } from "@/db/client";
 import { checkAccess } from "@/lib/auth/staff";
-import { handleInsights, liveEnabled, makeInstanceLimiter } from "@/lib/insights-server";
-
-const limiter = makeInstanceLimiter(5);
+import { insightSource } from "@/lib/insight-source";
+import { saveInsight, takeAiRequest } from "@/lib/insights-db";
+import { handleInsights, liveEnabled } from "@/lib/insights-server";
 
 function env() {
   return {
@@ -11,24 +12,45 @@ function env() {
   };
 }
 
-/** 401 when signed out, 403 when the role may not generate insights; null when allowed. */
-async function denied(): Promise<Response | null> {
-  const access = await checkAccess("generateInsights");
-  if (access.ok) return null;
-  const status = access.reason === "signed-out" ? 401 : 403;
+/** 401 when signed out, 403 when the role may not generate insights. */
+function denied(reason: "signed-out" | "no-role" | "forbidden"): Response {
+  const status = reason === "signed-out" ? 401 : 403;
   const message = status === 401 ? "Sign in to use the AI Advisor." : "Your role cannot use the AI Advisor.";
   return Response.json({ code: status === 401 ? "SIGNED_OUT" : "FORBIDDEN", message }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
 /** Tells the page whether live AI is switched on. Reveals nothing else. Staff only. */
 export async function GET() {
-  const deny = await denied();
-  if (deny) return deny;
+  const access = await checkAccess("generateInsights");
+  if (!access.ok) return denied(access.reason);
   return Response.json({ live: liveEnabled(env()) }, { headers: { "Cache-Control": "no-store" } });
 }
 
+/**
+ * Live AI insight from the shared records (ticket 17): limited per user per hour and for all staff
+ * per day, counted in Postgres; the answer is saved as the latest shared insight.
+ */
 export async function POST(request: Request) {
-  const deny = await denied();
-  if (deny) return deny;
-  return handleInsights(request, { env: env(), rateLimit: limiter });
+  const access = await checkAccess("generateInsights");
+  if (!access.ok) return denied(access.reason);
+  const userId = access.staff.userId;
+  return handleInsights(request, {
+    env: env(),
+    rateLimit: () => takeAiRequest(getDb(), userId),
+    source: () => insightSource(getDb()),
+    store: (insight, source, question) =>
+      saveInsight(
+        getDb(),
+        {
+          ...insight,
+          source: "live-ai",
+          question,
+          dataFingerprint: source.dataFingerprint,
+          periodFrom: source.metrics.periodFrom,
+          periodTo: source.metrics.periodTo,
+          lang: "en",
+        },
+        userId,
+      ),
+  });
 }

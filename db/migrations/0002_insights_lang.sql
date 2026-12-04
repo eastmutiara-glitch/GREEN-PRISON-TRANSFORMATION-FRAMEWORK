@@ -1,0 +1,2 @@
+ALTER TABLE "insights" ADD COLUMN "lang" text;--> statement-breakpoint
+ALTER TABLE "insights" ADD CONSTRAINT "insights_lang_valid" CHECK ("insights"."lang" IS NULL OR "insights"."lang" IN ('en', 'ms'));

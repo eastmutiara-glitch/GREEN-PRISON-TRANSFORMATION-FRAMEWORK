@@ -236,10 +236,11 @@ Free-text questions are **not** accepted in v1. Using only the three preset ques
 ### Processing
 
 1. If `AI_LIVE_ENABLED !== "true"` or there is no `OPENAI_API_KEY`, return **503** `{ code: "AI_UNAVAILABLE" }`. The page then offers the labelled rule-based example.
-2. Size check, then Zod check, then **400** if either fails.
-3. Rate limit, then **429** if over the limit (see D1).
+2. Size check, then Zod check, then **400** if either fails. Since ticket 17 the request carries only the preset question: the server reads the shared records and calculates the metrics itself, so a caller cannot send made-up figures.
+3. Rate limit, then **429** if over the limit (see D1). Since ticket 17 this is counted in Postgres: 10 requests per person per hour and 100 for all staff together per day. Each request is written before it is counted, and refused requests count too.
 4. Call OpenAI with `OPENAI_MODEL`, a fixed system prompt, the metrics as data, a timeout of about 20 s and capped output tokens. Request JSON output in the shape `{ findings[], recommendations[], limitations[] }`.
 5. Validate that shape with Zod. If it doesn't match, return **502**.
+6. Since ticket 17: save the answer in `insights` as the latest shared insight and return it.
 6. Return **200** with the insight.
 
 ### System prompt rules (fixed on the server)
@@ -412,7 +413,7 @@ v1 goes online first in its browser-storage form, so the mockups and current scr
 | 14 | Neon database set up | Neon project in Singapore, created directly in Neon (no Vercel integration, D5 update). `DATABASE_URL` set on Vercel only. Drizzle installed. Schema (section 15) as the first generated migration, reviewed. Seed script loads the 28 demo days, marked demo, into the `dev` branch only. Previews share the Neon `dev` branch. brief.md updated (D9) | D5, D9 | Done 4 Dec 2026 (PR #3; Neon `dev` migrated and seeded, production `main` not yet) |
 | 15 | Staff sign-in with roles | Sign-in page, and no public sign-up. Admin creates accounts and sets roles (officer, director, admin). Every page and server action checks the session and the role on the server. Sign-in attempts are rate-limited. Signed-out users are sent to sign-in | D6, D7 | Done 4 Dec 2026 (PR #4); live on production with the owner's admin account; emailed password reset added |
 | 16 | Records move to the database | Data Entry and the Dashboard read and write Postgres through server actions. Zod runs on the server. Officer or admin role is needed to write. One record per date is enforced by a unique constraint. Every change records who made it and when. "Reset to demo data" is admin-only and only affects demo rows. localStorage is no longer used for records | Tickets 14, 15 | Done 4 Dec 2026 (PR #7); live, with the 28 demo days loaded on production by the owner |
-| 17 | Insights and AI limits in the database | The latest insight is stored in Postgres and shared by all staff, with stale detection kept. A per-user AI request count is kept in Postgres (closes D1's gap). Live AI still off until D2 | Ticket 16 | Not started |
+| 17 | Insights and AI limits in the database | The latest insight is stored in Postgres and shared by all staff, with stale detection kept. A per-user AI request count is kept in Postgres (closes D1's gap). Live AI still off until D2 | Ticket 16 | Built 4 Dec 2026, in review. Migration 0002 adds `insights.lang`. The rule-based example is built on the server and saved for everyone; the AI route reads the records itself, counts requests in Postgres and saves its answer. Browser storage (`lib/storage.ts`) is removed |
 | 18 | v1.1 hardening and review | Security checklist (4.4) re-run for sign-in, roles and database. Role tests for every route. Smoke test updated to sign in and passes on a preview. Independent review, with findings fixed | Ticket 17, D3 | Not started |
 | 19 | User test with a Food Management Officer | The officer signs in and does the three tasks in section 12 on the v1.1 preview. Findings are written down | Ticket 18 | Not started |
 | 19a | Fixes from the user test | Each finding is fixed, or the decision not to is recorded. Smoke test passes again | Ticket 19 | Not started |
@@ -460,8 +461,8 @@ Every check runs on the server, in each server action and route, never only in t
 | Table | Columns | Rules |
 | --- | --- | --- |
 | `daily_records` | `id`, `record_date` (date, **unique**), `vegetable_prep_kg`, `fish_prep_kg`, `rice_kg`, `leftover_veg_kg`, `composted_kg`, `other_food_recovery_kg` (numeric(10,1), ≥ 0), `recyclables_kg` (nullable), `avoided_expenditure_sen`, `intervention_cost_sen` (integer sen, nullable), `newly_trained_inmates` (integer, nullable), `is_demo` (boolean), `created_by`, `updated_by` (user id), `created_at`, `updated_at` | Check constraints: values ≥ 0; recovery ≤ total food waste. Money is stored as whole sen, never as a floating-point number (book 1.4, 3.2) |
-| `insights` | `id`, `source` (live-ai / rule-based-example), `question`, `findings`, `recommendations`, `limitations` (JSON text arrays), `data_fingerprint`, `period_from`, `period_to`, `created_by`, `created_at` | Latest row is shown. AI text is stored and shown as plain text |
-| `ai_requests` | `user_id`, `created_at` | Counted per user per hour for the rate limit (ticket 17) |
+| `insights` | `id`, `source` (live-ai / rule-based-example), `question`, `findings`, `recommendations`, `limitations` (JSON text arrays), `data_fingerprint`, `period_from`, `period_to`, `lang` (en / ms, nullable, added in migration 0002 for ticket 17), `created_by`, `created_at` | Latest row is shown to every staff member. AI text is stored and shown as plain text |
+| `ai_requests` | `user_id`, `created_at` | Counted per user per hour (10) and for everyone per day (100) for the live AI limit (ticket 17) |
 | `user_roles` (only if Neon Auth's admin roles are not enough) | `user_id`, `role` (officer / director / admin) | One role per user. Not in the first migration: decided in ticket 15 with D6 |
 
 There are no inmate tables, no name columns and no ID-number columns. Training is one aggregate number per day.

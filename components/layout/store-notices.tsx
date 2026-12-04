@@ -5,10 +5,10 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/client";
 
 export function StoreNotices() {
-  const { notice, saveFailed, dismissNotice } = useStore();
+  const { notice, dismissNotice } = useStore();
   const { t } = useI18n();
-  if (!notice && !saveFailed) return null;
-  const text = notice === "load-failed" ? t.storeNotices.loadFailed : t.storeNotices.notSaving;
+  if (!notice) return null;
+  const text = t.storeNotices.loadFailed;
   return (
     <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-danger">
       <span>{text}</span>

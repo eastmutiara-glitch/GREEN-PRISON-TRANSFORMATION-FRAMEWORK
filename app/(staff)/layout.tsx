@@ -11,18 +11,21 @@ import { LanguageProvider } from "@/lib/i18n/client";
 import { getLang } from "@/lib/i18n/server";
 import { StaffProvider } from "@/lib/auth/staff-context";
 import { getDb } from "@/db/client";
+import { latestInsight } from "@/lib/insights-db";
 import { listRecords } from "@/lib/records-db";
 import { StoreProvider } from "@/lib/store";
-import type { DailyRecord } from "@/lib/types";
+import type { DailyRecord, SavedInsight } from "@/lib/types";
 
-/** The shared records, or null if the database cannot be read (the page then says so). */
-async function loadRecords(): Promise<DailyRecord[] | null> {
+/** The shared records and latest insight; records null if the database cannot be read (the page says so). */
+async function loadShared(): Promise<{ records: DailyRecord[] | null; insight: SavedInsight | null }> {
   try {
-    return await listRecords(getDb());
+    const db = getDb();
+    const [records, insight] = await Promise.all([listRecords(db), latestInsight(db)]);
+    return { records, insight };
   } catch (e) {
     const o = (e ?? {}) as { name?: string; code?: string };
-    console.error("[records load]", { name: o.name, code: o.code });
-    return null;
+    console.error("[shared data load]", { name: o.name, code: o.code });
+    return { records: null, insight: null };
   }
 }
 
@@ -37,10 +40,11 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
       </LanguageProvider>
     );
   }
+  const shared = await loadShared();
   return (
     <LanguageProvider initial={lang}>
     <StaffProvider staff={{ name: staff.name, email: staff.email, role: staff.role }}>
-      <StoreProvider initialRecords={await loadRecords()}>
+      <StoreProvider initialRecords={shared.records} initialInsight={shared.insight}>
         <div className="min-h-dvh md:flex">
           <Sidebar />
           <main id="main" className="min-w-0 flex-1 px-4 py-5 md:px-7">

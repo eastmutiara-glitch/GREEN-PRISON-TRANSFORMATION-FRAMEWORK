@@ -7,15 +7,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { DEFAULT_EMISSIONS_FACTOR_T_PER_T } from "@/lib/assumptions";
+import { exampleInsightAction } from "./actions";
 import { aggregateForAI } from "@/lib/calculations";
 import { fingerprint } from "@/lib/fingerprint";
 import { fmtDate, fmtDateTime } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/client";
 import { translateKnown } from "@/lib/i18n/messages";
-import { ruleBasedInsights } from "@/lib/rule-based-insights";
 import { useStore } from "@/lib/store";
 import type { PresetQuestionId, SavedInsight } from "@/lib/types";
-import { insightSchema } from "@/lib/validation";
+import { savedInsightSchema } from "@/lib/validation";
 
 type Status = "idle" | "loading" | "error" | "unavailable";
 
@@ -44,23 +44,18 @@ export default function AdvisorPage() {
   const fp = fingerprint(records);
   const stale = lastInsight !== null && lastInsight.dataFingerprint !== fp;
 
-  function save(source: SavedInsight["source"], insight: { findings: string[]; recommendations: string[]; limitations: string[] }) {
-    setInsight({
-      ...insight,
-      source,
-      createdAt: new Date().toISOString(),
-      dataFingerprint: fp,
-      question,
-      periodFrom: metrics?.periodFrom ?? null,
-      periodTo: metrics?.periodTo ?? null,
-      lang: source === "live-ai" ? "en" : lang,
-    });
-  }
-
-  function showExample() {
+  // The server builds the example from the shared records and saves it for every staff member.
+  async function showExample() {
     if (!metrics) return;
-    save("rule-based-example", ruleBasedInsights(metrics, question, lang));
-    setStatus("idle");
+    setStatus("loading");
+    const r = await exampleInsightAction(question).catch(() => null);
+    if (r?.ok && r.insight) {
+      setInsight(r.insight);
+      setStatus("idle");
+      return;
+    }
+    setErrorText(r && !r.ok && r.error === "signed-out" ? t.admin.sessionEnded : a.errGeneric);
+    setStatus("error");
   }
 
   async function generate() {
@@ -70,7 +65,7 @@ export default function AdvisorPage() {
       const res = await fetch("/api/insights", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question, metrics }),
+        body: JSON.stringify({ question }),
       });
       const body = await res.json().catch(() => ({}));
       if (res.status === 503) {
@@ -83,13 +78,13 @@ export default function AdvisorPage() {
         setStatus("error");
         return;
       }
-      const checked = insightSchema.safeParse(body.insight);
+      const checked = savedInsightSchema.safeParse(body.insight);
       if (!checked.success) {
         setErrorText(a.errBadAnswer);
         setStatus("error");
         return;
       }
-      save("live-ai", checked.data);
+      setInsight(checked.data as SavedInsight);
       setStatus("idle");
     } catch {
       setErrorText(a.errNetwork);
