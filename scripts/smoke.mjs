@@ -1,8 +1,32 @@
-// Browser smoke test (book 4.12). Usage: node scripts/smoke.mjs http://localhost:3000 [screenshot-dir]
+// Browser smoke test (book 4.12). Usage:
+//   SMOKE_EMAIL=... SMOKE_PASSWORD=... SMOKE_ALLOWED_ORIGIN=https://<preview> SMOKE_CONFIRM_DEV_DB=1 \
+//     node scripts/smoke.mjs https://<preview> [screenshot-dir]
+// Signs in as an ADMIN test account on the Neon dev branch (never production, never a real
+// person's password), so it can add, edit, delete and reset. It changes the shared dev records and
+// ends with "Reset to sample data", which puts the 28 demo days back.
 import puppeteer from "puppeteer-core";
 
-const base = process.argv[2] ?? "http://localhost:3000";
+const base = (process.argv[2] ?? "http://localhost:3000").replace(/\/$/, "");
 const shots = process.argv[3];
+const email = process.env.SMOKE_EMAIL;
+const password = process.env.SMOKE_PASSWORD;
+if (!email || !password) {
+  console.error("Set SMOKE_EMAIL and SMOKE_PASSWORD (an admin test account on the dev branch).");
+  process.exit(2);
+}
+// Allow-list, not deny-list: the test types an admin password into the page and resets records,
+// so it runs only on localhost or on the one address given in SMOKE_ALLOWED_ORIGIN, and only after
+// SMOKE_CONFIRM_DEV_DB=1 says that deployment uses the Neon dev branch.
+const origin = new URL(base).origin;
+const local = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+if (!local && (origin !== process.env.SMOKE_ALLOWED_ORIGIN || !origin.startsWith("https://"))) {
+  console.error(`Refusing ${origin}: set SMOKE_ALLOWED_ORIGIN to exactly this https address (a preview on the dev branch, never production).`);
+  process.exit(2);
+}
+if (process.env.SMOKE_CONFIRM_DEV_DB !== "1") {
+  console.error("Set SMOKE_CONFIRM_DEV_DB=1 to confirm this deployment uses the Neon dev branch: the test changes and resets records.");
+  process.exit(2);
+}
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME ?? "/usr/bin/google-chrome",
   args: ["--no-sandbox"],
@@ -32,6 +56,22 @@ const clickText = async (label) => {
 const shot = async (name, full = true) => shots && page.screenshot({ path: `${shots}/${name}.png`, fullPage: full });
 
 try {
+  // 0. Signed out: pages go to sign-in, the API says 401, and security headers are sent
+  const first = await page.goto(base + "/", { waitUntil: "networkidle0" });
+  check("Signed out: a staff page goes to sign-in", new URL(page.url()).pathname === "/sign-in", page.url());
+  const h = first.headers();
+  check("Security headers sent", h["x-frame-options"] === "DENY" && h["x-content-type-options"] === "nosniff", JSON.stringify({ xfo: h["x-frame-options"], xcto: h["x-content-type-options"] }));
+  const out = await page.evaluate(async () => (await fetch("/api/insights", { method: "POST", body: "{}" })).status);
+  check("Signed out: AI route answers 401", out === 401, String(out));
+  const authApi = await page.evaluate(async () => (await fetch("/api/auth/sign-up/email", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).status);
+  check("Sign-up through the app is refused", authApi === 404, String(authApi));
+
+  // Sign in
+  await page.type("#email", email);
+  await page.type("#password", password);
+  await Promise.all([page.waitForNavigation({ waitUntil: "networkidle0" }), page.click('button[type="submit"]')]);
+  check("Signs in", new URL(page.url()).pathname === "/", page.url());
+
   // 1. Dashboard loads with demo data, 5 KPIs and 2 charts
   await page.goto(base + "/", { waitUntil: "networkidle0" });
   await waitText("Showing ");
@@ -134,6 +174,15 @@ try {
   await waitText("Out of date");
   check("Insight marked stale after a data change", true);
 
+  // Put the shared dev records back: the demo day deleted above returns.
+  await page.goto(base + "/data-entry", { waitUntil: "networkidle0" });
+  await page.waitForSelector("table");
+  await clickText("Reset to sample data");
+  await page.waitForSelector('[role="alertdialog"]');
+  await clickText("Reset data");
+  await page.waitForSelector('[aria-label="Delete record for 28 Nov 2026"]');
+  check("Shared demo records restored", true);
+
   // 10. Not-found page and phone layout
   await page.goto(base + "/no-such-page", { waitUntil: "networkidle0" });
   check("Friendly 404 page", (await text()).includes("Page not found"));
@@ -149,6 +198,13 @@ try {
     const [sw, cw] = await pageWidth();
     check(`No sideways scroll on a phone: ${path}`, sw <= cw, `scrollWidth ${sw}, clientWidth ${cw}`);
   }
+  // 11. Sign out ends access
+  await page.setViewport({ width: 1400, height: 1000 });
+  await page.goto(base + "/", { waitUntil: "networkidle0" });
+  await clickText("Sign out");
+  await page.waitForFunction(() => location.pathname === "/sign-in", { timeout: 15000 });
+  const after = await page.evaluate(async () => (await fetch("/api/insights")).status);
+  check("Signed out again: AI route answers 401", after === 401, String(after));
 } catch (err) {
   check("Smoke test ran to the end", false, err.message);
 } finally {

@@ -30,16 +30,14 @@ export function hashEmail(email: string): string {
 }
 
 /**
- * The caller's address as set by Vercel's edge, which overwrites these headers. Elsewhere (local
- * development) they could be forged, so they are ignored unless `trusted` (default: running on Vercel).
+ * The caller's address as set by Vercel's edge. Only Vercel's own header is read: the generic
+ * ones could be passed through from the client. Off Vercel (local development) it is ignored
+ * unless `trusted`, and the per-address limits then do not apply; only the per-email limit does.
  */
 export function clientIp(headers: Headers, trusted: boolean = process.env.VERCEL === "1"): string | null {
   if (!trusted) return null;
-  for (const name of ["x-vercel-forwarded-for", "x-real-ip", "x-forwarded-for"]) {
-    const first = headers.get(name)?.split(",")[0]?.trim();
-    if (first) return first.slice(0, 64);
-  }
-  return null;
+  const first = headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
+  return first ? first.slice(0, 64) : null;
 }
 
 export type FailureCounts = { emailAndIp: number; ip: number; email: number };

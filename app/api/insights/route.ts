@@ -31,6 +31,11 @@ export async function GET() {
  * per day, counted in Postgres; the answer is saved as the latest shared insight.
  */
 export async function POST(request: Request) {
+  // Defence in depth against cross-site requests (session cookies are SameSite=Lax already).
+  const site = request.headers.get("sec-fetch-site");
+  if (site && site !== "same-origin" && site !== "none") {
+    return Response.json({ code: "FORBIDDEN", message: "Cross-site requests are not allowed." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
   const access = await checkAccess("generateInsights");
   if (!access.ok) return denied(access.reason);
   const userId = access.staff.userId;

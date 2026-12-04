@@ -48,6 +48,9 @@ const fd = (o: Record<string, string>) => {
 };
 
 beforeEach(() => {
+  // As on the production deployment: the link's address comes from Vercel's settings.
+  vi.stubEnv("VERCEL_ENV", "production");
+  vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "greenprison-ai.vercel.app");
   state.calls = [];
   state.limited = false;
   state.resetError = null;
@@ -74,6 +77,17 @@ describe("forgot password", () => {
     const r = await requestResetAction(null, fd({ email: "staff@example.com" }));
     expect(r && "error" in r && r.error).toMatch(/Too many/);
     expect(state.calls).toEqual([]);
+  });
+});
+
+describe("reset link address", () => {
+  it("ignores forged Host headers on Vercel and accepts only localhost off Vercel", async () => {
+    const { requestOrigin } = await import("@/lib/auth/origin");
+    const forged = new Headers({ host: "evil.example", "x-forwarded-host": "evil.example" });
+    expect(requestOrigin(forged, { VERCEL_ENV: "production", VERCEL_PROJECT_PRODUCTION_URL: "greenprison-ai.vercel.app" } as never)).toBe("https://greenprison-ai.vercel.app");
+    expect(requestOrigin(forged, { VERCEL_ENV: "preview", VERCEL_BRANCH_URL: "greenprison-ai-git-x.vercel.app" } as never)).toBe("https://greenprison-ai-git-x.vercel.app");
+    expect(requestOrigin(forged, {} as never)).toBeNull();
+    expect(requestOrigin(new Headers({ host: "localhost:3000" }), {} as never)).toBe("http://localhost:3000");
   });
 });
 

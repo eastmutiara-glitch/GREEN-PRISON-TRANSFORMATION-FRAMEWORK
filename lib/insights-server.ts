@@ -138,7 +138,7 @@ export async function handleInsights(req: Request, deps: Deps): Promise<Response
   try {
     text = await (deps.callModel ?? openAICaller(deps.env))({ system: SYSTEM_PROMPT, user });
   } catch (err) {
-    log(`[insights] ref ${id} model call failed`, err instanceof Error ? `${err.name}: ${err.message}` : err);
+    log(`[insights] ref ${id} model call failed`, err instanceof Error ? { name: err.name, status: (err as { status?: number }).status } : typeof err);
     return json(502, { code: "AI_ERROR", ref: id, message: `The AI service could not answer. Please try again. (ref ${id})` });
   }
 
