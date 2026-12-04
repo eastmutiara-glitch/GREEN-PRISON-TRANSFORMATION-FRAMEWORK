@@ -11,6 +11,7 @@ import type { DailyRecord } from "@/lib/types";
 export default function DataEntryPage() {
   const { ready } = useStore();
   const [editing, setEditing] = useState<DailyRecord | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   return (
     <>
       <PageHeader title="Data entry" description="Record daily food waste, recovery and green-skills training" />
@@ -21,10 +22,15 @@ export default function DataEntryPage() {
           <RecordForm
             key={editing?.id ?? "new"}
             editing={editing}
-            onDone={() => setEditing(null)}
+            initialSaved={editing ? null : notice}
+            onDone={(message) => {
+              setNotice(message ?? null);
+              setEditing(null);
+            }}
           />
           <RecordTable
             onEdit={(r) => {
+              setNotice(null);
               setEditing(r);
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}

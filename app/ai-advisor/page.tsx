@@ -130,7 +130,10 @@ export default function AdvisorPage() {
             {live === false ? (
               <>
                 <Button onClick={showExample}>Show example insights</Button>
-                <span className="text-sm text-muted">Live AI is switched off on this site to control cost and misuse.</span>
+                <span className="text-sm text-muted">
+                  Live AI is switched off on this site to control cost and misuse. Live AI is used only in supervised
+                  demonstrations. The rule-based example is built from fixed rules, not by AI.
+                </span>
               </>
             ) : (
               <>
