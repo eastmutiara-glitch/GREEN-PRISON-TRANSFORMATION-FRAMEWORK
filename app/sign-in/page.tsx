@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { AuthCard, FormAlert } from "@/components/layout/auth-card";
+import { FORGOT_PASSWORD_PATH } from "@/lib/auth/paths";
 import { authConfigured } from "@/lib/auth/server";
 import { getSignedIn } from "@/lib/auth/staff";
-import { DepartmentLogo } from "@/components/layout/department-logo";
 import { SignInForm } from "./sign-in-form";
 
 export const metadata: Metadata = { title: "Sign in · GREENPRISON AI" };
 
-async function SignInBody() {
+type Search = Promise<{ password?: string | string[] }>;
+
+async function SignInBody({ searchParams }: { searchParams: Search }) {
   await connection();
   if (!authConfigured()) {
     return (
@@ -19,27 +23,31 @@ async function SignInBody() {
     );
   }
   if (await getSignedIn().catch(() => null)) redirect("/");
-  return <SignInForm />;
+  const { password } = await searchParams;
+  return (
+    <div className="space-y-4">
+      {password === "set" && <FormAlert tone="ok">Your new password is saved. Sign in with it now.</FormAlert>}
+      <SignInForm />
+    </div>
+  );
 }
 
-export default function SignInPage() {
+export default function SignInPage({ searchParams }: { searchParams: Search }) {
   return (
-    <main id="main" className="grid min-h-dvh place-items-center bg-navy px-4 py-10">
-      <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-lg">
-        <div className="mb-3 flex justify-center">
-          <DepartmentLogo size={96} decorative priority />
-        </div>
-        <p className="font-display text-2xl font-bold text-navy">GREENPRISON AI</p>
-        <p className="mb-5 text-sm text-muted">Jabatan Penjara Malaysia · Pilot MVP · Staff sign-in</p>
-        <Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>
-          <SignInBody />
-        </Suspense>
+    <AuthCard
+      subtitle="Staff sign-in"
+      footer={
         <p className="mt-5 text-[13px] text-muted">
-          Accounts are created by the GREENPRISON AI admin. There is no public sign-up. Forgotten your password? Ask
-          the admin to set a new one.
+          Accounts are created by the GREENPRISON AI admin. There is no public sign-up.{" "}
+          <Link href={FORGOT_PASSWORD_PATH} className="font-medium text-navy underline">
+            Forgot your password?
+          </Link>
         </p>
-        <p className="mt-3 text-[13px] text-muted">MVP with demonstration data only. Not actual Kajang Prison results.</p>
-      </div>
-    </main>
+      }
+    >
+      <Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>
+        <SignInBody searchParams={searchParams} />
+      </Suspense>
+    </AuthCard>
   );
 }
