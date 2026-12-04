@@ -12,7 +12,7 @@ export function SignInChrome({ children }: { children: React.ReactNode }) {
         <LanguageSwitch tone="light" />
       </div>
       <div className="mb-3 flex justify-center">
-        <DepartmentLogo size={96} />
+        <DepartmentLogo size={96} decorative priority />
       </div>
       <h1 className="text-center font-display text-2xl font-bold text-navy">{t.brand.appName}</h1>
       <p className="mb-5 text-center text-sm text-muted">

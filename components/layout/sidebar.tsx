@@ -76,7 +76,7 @@ function Brand() {
   const { t } = useI18n();
   return (
     <div className="flex flex-col items-center gap-2 px-5 pb-4 text-center">
-      <DepartmentLogo size={52} />
+      <DepartmentLogo size={52} decorative priority />
       <p className="font-display text-xl font-bold leading-tight text-white">{t.brand.appName}</p>
       <p className="text-[13px] leading-snug text-slate-300">
         {t.brand.department} · {t.brand.pilot}
