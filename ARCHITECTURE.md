@@ -339,6 +339,7 @@ Decisions recorded 3 Dec 2026, from the project owner's approval of the recommen
 - The browser can reach only "get session" and "sign out" through `/api/auth`. Sign-in goes through a server action that applies the rate limit; sign-up, account deletion and admin calls from the browser are refused.
 - Password reset by email is not built. Neon supports it only through its pre-built UI components and needs a custom email provider for production. An admin sets a new password instead.
 - Each branch has its own users, so dev accounts do not exist on `main`.
+- Neon Auth accepts sign-ins only from trusted web addresses, set per branch. Each Vercel preview address must be added to `dev` before sign-in works there (a wildcard for all `vercel.app` previews was not added, because it would trust other people's Vercel sites too).
 
 **D8. Department data approval.** The app stores **aggregated operational figures only**: kilograms, ringgit and headcounts of newly trained inmates. There are no inmate names, IDs, photos or case details, and the schema has no columns for them. Even so, putting real Kajang Prison figures in a cloud database outside the Department's own systems may need approval from the Malaysia Prison Department, and may fall under government data-handling rules. Until that approval is in writing, the database holds **demonstration data only**, and the "Demo data" banner stays on.
 

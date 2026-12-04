@@ -89,6 +89,8 @@ Every page needs a signed-in staff account. Sign-in uses Neon Auth (managed Bett
 
 A user marked admin in Neon with no `user_roles` row counts as an app admin until step 5.
 
+**Trusted web addresses.** Neon Auth only accepts sign-ins from web addresses on the branch's trusted-domain list (Neon Console, Auth settings). Production needs `https://greenprison-ai.vercel.app`. Each Vercel preview has its own address, so add the preview's address (or its stable branch address) to the `dev` branch before testing sign-in there; otherwise the sign-in page says sign-in could not be completed on this web address.
+
 ## Reset the demo
 
 On the Data Entry page, an admin selects **Reset to sample data** and confirms. This replaces every record in that browser with the 28-day demo dataset and clears the latest insight.

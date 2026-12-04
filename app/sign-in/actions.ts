@@ -14,6 +14,11 @@ function safeError(e: unknown) {
   return { name: o.name, code: o.code, status: o.status };
 }
 
+/** Wrong password, unknown email or disabled account: one generic answer for all of them. */
+function isCredentialFailure(code: string, status: number): boolean {
+  return status === 401 || /credential|INVALID_EMAIL|PASSWORD|BANNED|USER_NOT_FOUND/i.test(code);
+}
+
 export type SignInState = { error: string } | null;
 
 const signInSchema = z.object({
@@ -45,8 +50,15 @@ export async function signInAction(_prev: SignInState, formData: FormData): Prom
         console.error(`[sign-in ${ref}] auth service unreachable`, code);
         return { error: `The sign-in service could not be reached. Try again shortly. (ref ${ref})` };
       }
-      // Same message for a wrong password, an unknown email or a disabled account.
-      return { error: "Wrong email or password, or the account is disabled." };
+      const status = Number((error as { status?: number }).status ?? 0);
+      if (isCredentialFailure(code, status)) {
+        // Same message for a wrong password, an unknown email or a disabled account.
+        return { error: "Wrong email or password, or the account is disabled." };
+      }
+      // Anything else is a set-up problem (for example this web address is not a trusted domain).
+      const message = String((error as { message?: string }).message ?? "").slice(0, 120);
+      console.error(`[sign-in ${ref}] refused by auth service`, { code, status, message });
+      return { error: `Sign-in could not be completed on this web address. Ask the admin to check the sign-in set-up. (ref ${ref})` };
     }
   } catch (e) {
     console.error(`[sign-in ${ref}]`, safeError(e));
