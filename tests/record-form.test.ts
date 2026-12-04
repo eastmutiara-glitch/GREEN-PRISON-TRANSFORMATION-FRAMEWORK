@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
-import { savedMessage } from "@/components/data-entry/record-form";
+import { describe, expect, it, vi } from "vitest";
+
+// The form's store calls server actions; only the pure helpers are tested here.
+vi.mock("@/app/(staff)/data-entry/actions", () => ({}));
+const { savedMessage } = await import("@/components/data-entry/record-form");
 import { fmtDate } from "@/lib/format";
 
 describe("savedMessage", () => {

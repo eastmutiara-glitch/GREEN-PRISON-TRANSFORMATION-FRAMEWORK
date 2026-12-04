@@ -8,10 +8,7 @@ export function StoreNotices() {
   const { notice, saveFailed, dismissNotice } = useStore();
   const { t } = useI18n();
   if (!notice && !saveFailed) return null;
-  const text =
-    notice === "replaced-invalid"
-      ? t.storeNotices.replaced
-      : t.storeNotices.notSaving;
+  const text = notice === "load-failed" ? t.storeNotices.loadFailed : t.storeNotices.notSaving;
   return (
     <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-danger">
       <span>{text}</span>

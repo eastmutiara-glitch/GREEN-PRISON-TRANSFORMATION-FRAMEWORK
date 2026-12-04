@@ -8,6 +8,8 @@ import { fmtDate, fmtNum, todayLocal } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/client";
 import type { Lang } from "@/lib/i18n/config";
 import { messages, translateKnown } from "@/lib/i18n/messages";
+import { can } from "@/lib/auth/roles";
+import { useStaff } from "@/lib/auth/staff-context";
 import { useStore } from "@/lib/store";
 import type { DailyRecord } from "@/lib/types";
 import { validateRecord, type FieldErrors, type RecordInput } from "@/lib/validation";
@@ -79,25 +81,33 @@ function Field({
 }
 
 export function RecordForm({
-  editing, onDone, initialSaved = null,
+  editing, onDone, initialSaved = null, initialProblem = null,
 }: {
   editing: DailyRecord | null;
   /** Called when editing ends; carries the confirmation message after a successful save. */
-  onDone: (savedMessage?: string) => void;
+  onDone: (savedMessage?: string, problemMessage?: string) => void;
   /** A confirmation to show on mount, e.g. after the edit form is swapped back for the add form. */
   initialSaved?: string | null;
+  /** A problem to show on mount, e.g. after an edit was refused because someone else changed the record. */
+  initialProblem?: string | null;
 }) {
   const { records, addRecord, updateRecord } = useStore();
   const [values, setValues] = useState<FormValues>(() => (editing ? toFormValues(editing) : { ...EMPTY, date: todayLocal() }));
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saved, setSaved] = useState<string | null>(initialSaved);
+  /** A problem saving that is not about one field (server error, someone else's change). */
+  const [problem, setProblem] = useState<string | null>(initialProblem);
+  const problemRef = useRef<HTMLParagraphElement>(null);
+  const [pending, setPending] = useState(false);
+  const canEdit = can(useStaff()?.role, "editRecords");
   const savedRef = useRef<HTMLParagraphElement>(null);
 
   // After an edit is saved the form remounts and the focused "Save changes" button is gone.
   // Move focus to the confirmation so keyboard and screen-reader users keep their place and hear it.
   useEffect(() => {
     if (initialSaved) savedRef.current?.focus();
-  }, [initialSaved]);
+    else if (initialProblem) problemRef.current?.focus();
+  }, [initialSaved, initialProblem]);
   const { t, lang } = useI18n();
   const f = t.dataEntry;
   const err = (k: keyof RecordInput) => (errors[k] ? translateKnown(errors[k], lang) : undefined);
@@ -105,23 +115,53 @@ export function RecordForm({
   const set = (k: keyof RecordInput) => (v: string) => {
     setValues((s) => ({ ...s, [k]: v }));
     setSaved(null);
+    setProblem(null);
   };
   const parts = (["vegetablePrepKg", "fishPrepKg", "riceKg", "leftoverVegKg"] as const).map((k) => values[k].trim());
   const nums = parts.map(Number);
   const total =
     parts.every((p) => p !== "") && nums.every((n) => Number.isFinite(n) && n >= 0) ? nums.reduce((a, b) => a + b, 0) : null;
 
-  function submit(e: React.FormEvent) {
+  function showFieldErrors(fieldErrors: FieldErrors) {
+    setErrors(fieldErrors);
+    const first = Object.keys(fieldErrors)[0];
+    if (first) document.getElementById(first)?.focus();
+  }
+
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (pending) return;
+    setProblem(null);
     const result = validateRecord(toInput(values), records, { editingId: editing?.id, today: todayLocal() });
     if (!result.ok) {
-      setErrors(result.errors);
-      const first = Object.keys(result.errors)[0];
-      if (first) document.getElementById(first)?.focus();
+      showFieldErrors(result.errors);
       return;
     }
-    if (editing) updateRecord(editing.id, result.value);
-    else addRecord(result.value);
+    setPending(true);
+    const r = editing ? await updateRecord(editing.id, editing.updatedAt, result.value) : await addRecord(result.value);
+    setPending(false);
+    if (!r.ok) {
+      if (r.fieldErrors && Object.keys(r.fieldErrors).length > 0) {
+        showFieldErrors(r.fieldErrors);
+        return;
+      }
+      setErrors({});
+      if (r.error === "conflict" || r.error === "not-found") {
+        // The list now holds the latest version; leave edit mode so the officer starts from it.
+        onDone(undefined, r.error === "conflict" ? f.conflict : f.notFound);
+        return;
+      }
+      setProblem(
+        r.error === "signed-out"
+          ? t.admin.sessionEnded
+          : r.error === "forbidden"
+            ? f.noPermission
+            : r.error === "invalid" || r.error === "future-date"
+              ? f.refused
+              : f.saveFailed,
+      );
+      return;
+    }
     setErrors({});
     // Editing remounts the form as the add form, so the parent carries the message across.
     if (editing) onDone(savedMessage(result.value.date, true, lang));
@@ -142,6 +182,12 @@ export function RecordForm({
           {f.fixFields(errorCount)}
         </p>
       )}
+      {problem && (
+        <p ref={problemRef} tabIndex={-1} role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-danger">
+          {problem}
+        </p>
+      )}
+      {!canEdit && <p className="mb-3 rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-muted">{t.records.readOnly}</p>}
       {saved && (
         <p ref={savedRef} tabIndex={-1} role="status" className="mb-3 rounded-lg border border-emerald-200 bg-emerald-light px-3 py-2 text-sm text-emerald-dark">
           {saved}
@@ -183,7 +229,9 @@ export function RecordForm({
           </div>
         </fieldset>
         <div className="flex flex-wrap gap-2">
-          <Button type="submit">{editing ? f.saveChanges : f.saveRecord}</Button>
+          <Button type="submit" disabled={pending || !canEdit}>
+            {pending ? f.saving : editing ? f.saveChanges : f.saveRecord}
+          </Button>
           {editing ? (
             <Button type="button" variant="outline" onClick={() => onDone()}>{f.cancelEditing}</Button>
           ) : (

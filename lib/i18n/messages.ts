@@ -46,7 +46,7 @@ export const en = {
     staffAccounts: "Staff accounts",
     openMenu: "Open menu",
     closeMenu: "Close menu",
-    browserOnly: "Data is stored in this browser only. Not approved for live prison operations.",
+    browserOnly: "Shared demonstration system. Not approved for live prison operations.",
   },
   roles: { officer: "Officer", director: "Director", admin: "Admin" } satisfies Record<Role, string>,
   categories: {
@@ -137,9 +137,8 @@ export const en = {
     retry: "Try again",
   },
   storeNotices: {
-    replaced:
-      "Saved data could not be read and was replaced with demo data. A copy of the old data was kept in this browser.",
-    notSaving: "This browser is not saving data. Changes will be lost when you close the page.",
+    notSaving: "This browser is not saving the latest insight. It will be lost when you close the page.",
+    loadFailed: "Records could not be loaded from the database. Reload the page to try again.",
     dismiss: "Dismiss",
   },
   dashboard: {
@@ -255,6 +254,13 @@ export const en = {
     saveRecord: "Save record",
     cancelEditing: "Cancel editing",
     clearForm: "Clear form",
+    saving: "Saving…",
+    saveFailed: "The record could not be saved because of a server problem. Nothing was changed. Try again.",
+    conflict:
+      "Someone else changed this record while you were editing it. Your changes were not saved. The latest version is now shown.",
+    notFound: "This record no longer exists. Someone else may have deleted it.",
+    noPermission: "Your role cannot add or change records.",
+    refused: "The server did not accept these figures. Check them and try again. Nothing was saved.",
   },
   records: {
     title: "Records",
@@ -262,7 +268,7 @@ export const en = {
     reset: "Reset to sample data",
     resetTitle: "Reset to sample data?",
     resetBody: (n: number) =>
-      `All ${n} records in this browser, including your changes, will be replaced with the 28-day demonstration dataset. The latest AI insight will be cleared.`,
+      `The ${n} demonstration record${s(n)} will be replaced with the original 28-day demonstration dataset, for every staff member. Records entered by staff are kept. The latest AI insight in this browser will be cleared.`,
     resetConfirm: "Reset data",
     emptyWithReset: "No records yet. Add one with the form, or reset to sample data.",
     empty: "No records yet. Add one with the form.",
@@ -282,7 +288,10 @@ export const en = {
       `This removes ${food} kg of food waste and ${diverted} kg diverted from the totals. KPIs and charts will update. This cannot be undone.`,
     deleteConfirm: "Delete record",
     showMore: (n: number) => `Show more (${n} more)`,
-    browserOnly: "Saved in this browser only. Clearing browser data deletes these records.",
+    browserOnly: "Saved in the shared database. Every signed-in staff member sees the same records.",
+    readOnly: "Your role can view records but not change them.",
+    deleteFailed: "The record could not be deleted. Reload the page and try again.",
+    resetFailed: "The sample data could not be reset. Reload the page and try again.",
   },
   simulator: {
     title: "Waste reduction and impact simulator",
@@ -329,7 +338,7 @@ export const en = {
     noRecords: "No records",
     askTitle: "Ask about the data",
     askDescription: (period: string) =>
-      `Uses all records in this browser: ${period}. Only summary figures are sent, never daily rows.`,
+      `Uses all shared records: ${period}. Only summary figures are sent, never daily rows.`,
     questionGroup: "Optional question",
     questions: {
       "top-category": "Which category contributes the most food waste?",
@@ -484,7 +493,7 @@ export const ms: Messages = {
     staffAccounts: "Akaun kakitangan",
     openMenu: "Buka menu",
     closeMenu: "Tutup menu",
-    browserOnly: "Data disimpan dalam pelayar ini sahaja. Tidak diluluskan untuk operasi penjara sebenar.",
+    browserOnly: "Sistem demonstrasi dikongsi. Tidak diluluskan untuk operasi penjara sebenar.",
   },
   roles: { officer: "Pegawai", director: "Pengarah", admin: "Pentadbir" },
   categories: {
@@ -577,9 +586,8 @@ export const ms: Messages = {
     retry: "Cuba lagi",
   },
   storeNotices: {
-    replaced:
-      "Data yang disimpan tidak dapat dibaca dan telah digantikan dengan data demo. Salinan data lama telah disimpan dalam pelayar ini.",
-    notSaving: "Pelayar ini tidak menyimpan data. Perubahan akan hilang apabila anda menutup halaman.",
+    notSaving: "Pelayar ini tidak menyimpan dapatan terkini. Ia akan hilang apabila anda menutup halaman.",
+    loadFailed: "Rekod tidak dapat dimuatkan daripada pangkalan data. Muat semula halaman untuk mencuba lagi.",
     dismiss: "Tutup",
   },
   dashboard: {
@@ -698,6 +706,13 @@ export const ms: Messages = {
     saveRecord: "Simpan rekod",
     cancelEditing: "Batal kemas kini",
     clearForm: "Kosongkan borang",
+    saving: "Menyimpan…",
+    saveFailed: "Rekod tidak dapat disimpan kerana masalah pelayan. Tiada apa-apa yang diubah. Cuba lagi.",
+    conflict:
+      "Orang lain telah mengubah rekod ini semasa anda mengemas kininya. Perubahan anda tidak disimpan. Versi terkini kini dipaparkan.",
+    notFound: "Rekod ini tidak lagi wujud. Mungkin orang lain telah memadamnya.",
+    noPermission: "Peranan anda tidak dibenarkan menambah atau mengubah rekod.",
+    refused: "Pelayan tidak menerima angka ini. Semak dan cuba lagi. Tiada apa-apa yang disimpan.",
   },
   records: {
     title: "Rekod",
@@ -705,7 +720,7 @@ export const ms: Messages = {
     reset: "Set semula kepada data sampel",
     resetTitle: "Set semula kepada data sampel?",
     resetBody: (n) =>
-      `Kesemua ${n} rekod dalam pelayar ini, termasuk perubahan anda, akan digantikan dengan set data demonstrasi 28 hari. Dapatan AI terkini akan dikosongkan.`,
+      `${n} rekod demonstrasi akan digantikan dengan set data demonstrasi asal 28 hari, untuk semua kakitangan. Rekod yang dimasukkan oleh kakitangan dikekalkan. Dapatan AI terkini dalam pelayar ini akan dikosongkan.`,
     resetConfirm: "Set semula data",
     emptyWithReset: "Belum ada rekod. Tambah rekod menggunakan borang, atau set semula kepada data sampel.",
     empty: "Belum ada rekod. Tambah rekod menggunakan borang.",
@@ -725,7 +740,10 @@ export const ms: Messages = {
       `Tindakan ini membuang ${food} kg sisa makanan dan ${diverted} kg sisa diselamatkan daripada jumlah. KPI dan carta akan dikemas kini. Tindakan ini tidak boleh dibatalkan.`,
     deleteConfirm: "Padam rekod",
     showMore: (n) => `Tunjuk lagi (${n} lagi)`,
-    browserOnly: "Disimpan dalam pelayar ini sahaja. Memadam data pelayar akan memadam rekod ini.",
+    browserOnly: "Disimpan dalam pangkalan data dikongsi. Setiap kakitangan yang log masuk melihat rekod yang sama.",
+    readOnly: "Peranan anda boleh melihat rekod tetapi tidak boleh mengubahnya.",
+    deleteFailed: "Rekod tidak dapat dipadam. Muat semula halaman dan cuba lagi.",
+    resetFailed: "Data sampel tidak dapat diset semula. Muat semula halaman dan cuba lagi.",
   },
   simulator: {
     title: "Simulator pengurangan sisa dan impak",
@@ -774,7 +792,7 @@ export const ms: Messages = {
     noRecords: "Tiada rekod",
     askTitle: "Tanya tentang data",
     askDescription: (period) =>
-      `Menggunakan semua rekod dalam pelayar ini: ${period}. Hanya angka ringkasan dihantar, bukan baris harian.`,
+      `Menggunakan semua rekod dikongsi: ${period}. Hanya angka ringkasan dihantar, bukan baris harian.`,
     questionGroup: "Soalan pilihan",
     questions: {
       "top-category": "Kategori manakah yang paling banyak menyumbang sisa makanan?",
@@ -872,6 +890,8 @@ export const ms: Messages = {
     "Food recovered cannot be more than food waste generated that day.":
       "Makanan yang dipulihkan tidak boleh melebihi sisa makanan yang dijana pada hari tersebut.",
     "Choose a date that is not in the future.": "Pilih tarikh yang bukan pada masa hadapan.",
+    "Use at most one decimal place for kilograms.": "Gunakan tidak lebih daripada satu tempat perpuluhan bagi kilogram.",
+    "Use at most two decimal places for ringgit.": "Gunakan tidak lebih daripada dua tempat perpuluhan bagi ringgit.",
     "A record for this date already exists. Edit that record instead.":
       "Rekod bagi tarikh ini sudah wujud. Sila kemas kini rekod tersebut.",
     // app/(staff)/admin/users/actions.ts

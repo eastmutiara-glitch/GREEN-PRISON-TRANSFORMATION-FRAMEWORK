@@ -16,7 +16,12 @@ const quantity = z
   .min(0, messages.nonNegative)
   .max(MAX_VALUE, messages.tooLarge);
 
-const optionalQuantity = quantity.nullable();
+/** At most `places` decimal places (the database stores kg to 0.1 and money in whole sen). */
+const places = (n: number, places: number) => Math.abs(Math.round(n * 10 ** places) - n * 10 ** places) < 1e-6;
+
+const kg = quantity.refine((n) => places(n, 1), "Use at most one decimal place for kilograms.");
+const optionalKg = kg.nullable();
+const optionalRm = quantity.refine((n) => places(n, 2), "Use at most two decimal places for ringgit.").nullable();
 
 const isoDate = z
   .string()
@@ -31,15 +36,15 @@ const isoDate = z
 export const recordInputSchema = z
   .object({
     date: isoDate,
-    vegetablePrepKg: quantity,
-    fishPrepKg: quantity,
-    riceKg: quantity,
-    leftoverVegKg: quantity,
-    compostedKg: quantity,
-    otherFoodRecoveryKg: quantity,
-    recyclablesKg: optionalQuantity,
-    avoidedExpenditureRm: optionalQuantity,
-    interventionCostRm: optionalQuantity,
+    vegetablePrepKg: kg,
+    fishPrepKg: kg,
+    riceKg: kg,
+    leftoverVegKg: kg,
+    compostedKg: kg,
+    otherFoodRecoveryKg: kg,
+    recyclablesKg: optionalKg,
+    avoidedExpenditureRm: optionalRm,
+    interventionCostRm: optionalRm,
     newlyTrainedInmates: z
       .number({ error: messages.whole })
       .int(messages.whole)
@@ -79,15 +84,6 @@ export const savedInsightSchema = insightSchema.extend({
   periodFrom: z.string().nullable().optional(),
   periodTo: z.string().nullable().optional(),
   lang: z.enum(["en", "ms"]).optional(),
-});
-
-export const storedStateSchema = z.object({
-  schemaVersion: z.literal(1),
-  records: z.array(dailyRecordSchema).refine(
-    (rs) => new Set(rs.map((r) => r.date)).size === rs.length,
-    "Saved data has more than one record for a date.",
-  ),
-  lastInsight: savedInsightSchema.nullable(),
 });
 
 export type FieldErrors = Partial<Record<keyof RecordInput, string>>;
