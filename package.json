@@ -14,8 +14,8 @@
     "demo:generate": "node scripts/generate-demo.mjs",
     "db:generate": "drizzle-kit generate",
     "db:check": "drizzle-kit check",
-    "db:migrate": "drizzle-kit migrate",
-    "db:seed": "tsx db/seed.ts"
+    "db:migrate": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs migrate",
+    "db:seed": "tsx --env-file-if-exists=.env.local db/seed.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",

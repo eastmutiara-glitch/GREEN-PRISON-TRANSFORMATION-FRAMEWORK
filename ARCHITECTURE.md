@@ -324,7 +324,7 @@ Decisions recorded 3 Dec 2026, from the project owner's approval of the recommen
 
 **D3. Independent code review (book 4.7).** The book wants a model from a different company, such as ChatGPT Codex, to review the diff. If you don't have one, a fresh review session is the fallback. It is a weaker check, and its report will say so.
 
-**D5. Database.** Neon serverless Postgres, created from Vercel's Neon integration so that `DATABASE_URL` is added to the Vercel project automatically. Region: **AWS Asia Pacific (Singapore)**, the closest Neon region to Kajang. The Vercel functions region is set to Singapore (`sin1`) as well, to keep the app close to the database. Neon's free plan is enough for the pilot. Check its storage and compute limits at setup.
+**D5. Database.** Neon serverless Postgres. The original plan was to create it from Vercel's Neon integration; the owner created it directly in Neon instead and set `DATABASE_URL` in Vercel by hand (see D5 update below). Region: **AWS Asia Pacific (Singapore)**, the closest Neon region to Kajang. The Vercel functions region is set to Singapore (`sin1`) as well, to keep the app close to the database. Neon's free plan is enough for the pilot. Check its storage and compute limits at setup.
 
 **D6. Sign-in provider.** *Recommended: Neon Auth*, Neon's managed version of the Better Auth library. Users and sessions are stored in the same Neon database (`neon_auth` schema), so they branch with the data, and *Build With Me* uses it too. Its Admin plugin is listed as supported, so admins can create users and set roles. Check before relying on it: it is offered only in AWS regions, so confirm it is available for a Singapore project, and some Better Auth plugins are not yet supported ([Neon Auth roadmap](https://neon.com/docs/auth/roadmap)). *Fallback: Auth.js* with a Drizzle adapter in the same database. It is more code to own, but it does not depend on Neon's auth service.
 
@@ -334,7 +334,7 @@ Decisions recorded 3 Dec 2026, from the project owner's approval of the recommen
 
 **D5 update (4 Dec 2026).** The owner created the Neon project `greenprison-ai` (AWS Singapore, Postgres 17, free plan) directly in Neon and set `DATABASE_URL` in Vercel by hand: Production uses the Neon `main` branch; Preview and Development share one Neon `dev` branch. The Vercel–Neon integration is not installed, so previews do **not** get a Neon branch each. Previews still never touch production data. `DATABASE_URL_UNPOOLED` is not set; migrations use `DATABASE_URL` unless it is added.
 
-**D9. Brief.** `brief.md` still lists the database and sign-in as out of scope. Recommended: add a "v1.1 scope" section that records this change, so the brief, the architecture and the tickets agree.
+**D9. Brief.** `brief.md` listed the database and sign-in as out of scope. Decided 4 Dec 2026: a short "In scope — Version 1.1" section was added in ticket 14, so the brief, the architecture and the tickets agree.
 
 **D4. Repository.** On 3 Dec 2026 the owner chose the existing public repository `eastmutiara-glitch/GREEN-PRISON-TRANSFORMATION-FRAMEWORK` instead of a new private one. Because it is public, it may contain only code, synthetic demo data and documents. No API keys, `.env` files, inmate data or confidential records may ever go in it.
 
@@ -365,8 +365,8 @@ Environment variables:
 | `OPENAI_API_KEY` | Vercel (server) | none |
 | `OPENAI_MODEL` | Vercel (server) | see D2 |
 | `AI_LIVE_ENABLED` | Vercel (server) | `false` |
-| `DATABASE_URL` | Vercel (server), added by the Neon integration | pooled connection string, never in code or Git |
-| `DATABASE_URL_UNPOOLED` | Vercel (server), added by the Neon integration | used only by migrations |
+| `DATABASE_URL` | Vercel (server), set by the owner: Production = Neon `main`, Preview/Development = Neon `dev` | pooled connection string, never in code or Git |
+| `DATABASE_URL_UNPOOLED` | Optional, not set yet | direct (unpooled) connection string, preferred by `npm run db:migrate` when present |
 | Neon Auth variables (names from Neon's setup page) | Vercel (server) | set at ticket 15 |
 
 All Vercel previews share the Neon `dev` branch; production uses `main`, so previews never touch production data (book 4.11). The Vercel–Neon integration, which would give each preview its own branch, is not installed (D5 update). Migrations are generated as SQL files (`drizzle-kit generate`), reviewed, and rehearsed on a branch. **Never use `drizzle-kit push`.** The owner applies migrations to production; the coding agent never holds the production connection string.
@@ -397,7 +397,7 @@ v1 goes online first in its browser-storage form, so the mockups and current scr
 | 11 | Independent code review | Reviewer gets the code and spec cold. Every finding is fixed or answered | D3 | Done (fresh-session review, a weaker same-vendor check) |
 | 12 | GitHub repository | Full history pushed, no secrets or prison data, `.env.example` present | D4 | Done |
 | 13 | Vercel preview of v1 + smoke test | Imported to Vercel with `AI_LIVE_ENABLED=false`. Opens on laptop and phone. Smoke test 24/24 on the preview. A deliberate error appears in Vercel logs. Mockups load at `/mockups/index.html` | Ticket 12; owner imports to Vercel | Done 3 Dec 2026 (https://greenprison-ai.vercel.app, public, smoke test 24/24; Vercel-log check still open) |
-| 14 | Neon database set up | Neon added through the Vercel integration in Singapore. `DATABASE_URL` set on Vercel only. Drizzle installed. Schema (section 15) as the first generated migration, reviewed. Seed script loads the 28 demo days, marked demo, into the `dev` branch only. Previews share the Neon `dev` branch. brief.md updated (D9) | D5, D9 | In review (4 Dec 2026) |
+| 14 | Neon database set up | Neon project in Singapore, created directly in Neon (no Vercel integration, D5 update). `DATABASE_URL` set on Vercel only. Drizzle installed. Schema (section 15) as the first generated migration, reviewed. Seed script loads the 28 demo days, marked demo, into the `dev` branch only. Previews share the Neon `dev` branch. brief.md updated (D9) | D5, D9 | In review (4 Dec 2026) |
 | 15 | Staff sign-in with roles | Sign-in page, and no public sign-up. Admin creates accounts and sets roles (officer, director, admin). Every page and server action checks the session and the role on the server. Sign-in attempts are rate-limited. Signed-out users are sent to sign-in | D6, D7 | Not started |
 | 16 | Records move to the database | Data Entry and the Dashboard read and write Postgres through server actions. Zod runs on the server. Officer or admin role is needed to write. One record per date is enforced by a unique constraint. Every change records who made it and when. "Reset to demo data" is admin-only and only affects demo rows. localStorage is no longer used for records | Tickets 14, 15 | Not started |
 | 17 | Insights and AI limits in the database | The latest insight is stored in Postgres and shared by all staff, with stale detection kept. A per-user AI request count is kept in Postgres (closes D1's gap). Live AI still off until D2 | Ticket 16 | Not started |

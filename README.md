@@ -49,7 +49,7 @@ npm run dev                  # open http://localhost:3000
 
 v1.1 adds a Neon Postgres database (Singapore). The pages still use browser storage until ticket 16. Only aggregated daily figures are stored: never inmate names, IDs or other personal data.
 
-- **Where the connection string lives:** `DATABASE_URL` is set in Vercel only. Production uses the Neon `main` branch; every preview and local development use the shared Neon `dev` branch. Never put a connection string in Git, chat or a `NEXT_PUBLIC_` variable. For local work, put the dev branch's URL in `.env.local`, which Git ignores.
+- **Where the connection string lives:** `DATABASE_URL` is set in Vercel only. Production uses the Neon `main` branch; every preview and local development use the shared Neon `dev` branch. Never put a connection string in Git, chat or a `NEXT_PUBLIC_` variable. For local work, put the dev branch's URL in `.env.local`, which Git ignores; `npm run db:migrate` and `npm run db:seed` read it from there. For migrations, prefer the dev branch's direct (unpooled) URL as `DATABASE_URL_UNPOOLED`.
 - **Schema:** `db/schema.ts` (tables `daily_records`, `insights`, `ai_requests`). Migrations are SQL files in `db/migrations/`.
 - **Changing the schema:**
   1. Edit `db/schema.ts`, then run `npm run db:generate`. This writes a new SQL file and needs no database.
