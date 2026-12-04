@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { FormAlert } from "@/components/layout/auth-card";
@@ -11,6 +11,10 @@ import { resetPasswordAction } from "./actions";
 export function ResetForm({ token }: { token: string }) {
   const [state, formAction, pending] = useActionState(resetPasswordAction, null);
   const { t } = useI18n();
+  // The token stays in this form only: take it out of the address bar and browser history.
+  useEffect(() => {
+    if (location.search.includes("token=")) history.replaceState(null, "", location.pathname);
+  }, []);
   return (
     <form action={formAction} className="space-y-4" noValidate>
       <input type="hidden" name="token" value={token} />

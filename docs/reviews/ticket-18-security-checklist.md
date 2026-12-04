@@ -11,8 +11,8 @@ Status key: **OK** (in place and tested), **Fixed** (fixed in this ticket), **Op
 | No public sign-up | OK | Email sign-up is off on Neon `main` and `dev`. The app's `/api/auth` pass-through allows only "get session" and "sign out" (sign-up through the app answers 404, checked by the smoke test) |
 | Passwords hashed, never stored or logged by the app | OK | Neon Auth (Better Auth) stores the hashes. App logs hold only an error's name and code (tests check that admin actions never log form data) |
 | Minimum password length | OK | 12 characters, enforced when an admin sets one and on the set-password page |
-| Sign-in attempts limited | OK | Counted in Postgres before Neon Auth is asked: per 15 minutes, 5 failures for one email from one address, 20 from one address, 50 for one email from anywhere (tests/auth.test.ts) |
-| Forgotten password | OK | Same answer for any email; one-hour emailed link; both steps rate-limited; Neon revokes other sessions when a password is reset |
+| Sign-in attempts limited | OK, **hardened** | Counted in Postgres before Neon Auth is asked: per 15 minutes, 5 failures for one email from one address, 20 from one address, 50 for one email from anywhere (tests/auth.test.ts). The address is now read only from Vercel's own header. Off Vercel, only the per-email limit applies. Trade-off: someone who knows a colleague's email can lock that account out for 15 minutes (risk R4) |
+| Forgotten password | OK, **hardened** | Same answer for any email; one-hour emailed link; both steps rate-limited; Neon is set to revoke other sessions when a password is reset (Neon setting, not testable from the code). The link's address now comes from Vercel's own settings, never from request headers, so a forged header cannot point a link at another site. The token is removed from the address bar once the page opens |
 | **Passwords guessed directly against Neon Auth** | **Open (known risk)** | See risk R1 below |
 | **Google sign-in switched on in Neon Auth** | **Open (found in this check)** | See risk R2 below |
 | Sessions | OK | HTTP-only cookies set by the Neon Auth SDK, signed with `NEON_AUTH_COOKIE_SECRET` (Vercel only, marked sensitive). The role and "disabled" flag are read live from the database on every request, so a demoted or disabled user loses access at once |
@@ -24,7 +24,7 @@ Status key: **OK** (in place and tested), **Fixed** (fixed in this ticket), **Op
 | Check | Status | Evidence |
 | --- | --- | --- |
 | Every server action and API route checks the role on the server | OK, **now tested** | New `tests/role-matrix.test.ts`: all 13 actions and routes × 10 kinds of caller (signed out, banned, disabled, no account row, no role, unknown role, officer, director, admin, first-admin case). A refused call must not touch the database or Neon's admin API. Checked by weakening one check on purpose: the test failed as it should |
-| Nothing callable is missed | OK, **now tested** | The same test lists every `"use server"` export and every API route in the code, and fails if a new one is added without a role test. The five public actions (sign in, sign out, forgot password, set password, language) are listed with their own limits |
+| Nothing callable is missed | OK, **now tested** | The same test scans the whole repository for `"use server"` files (named functions, `export const`, `export { }`, and fails on an inline `"use server"`) and every route file under `app/`, and fails if a new one is added without a role test. The five public actions (sign in, sign out, forgot password, set password, language) are listed with their own limits |
 | Page gates | OK, **now tested** | Staff pages need `viewDashboard`, Data Entry `editRecords`, Staff accounts `manageUsers`; signed-out visitors go to sign-in; the right "no access" message otherwise |
 | Last admin cannot be removed | OK | tests/access.test.ts |
 
@@ -43,17 +43,23 @@ Status key: **OK** (in place and tested), **Fixed** (fixed in this ticket), **Op
 
 | Check | Status | Evidence |
 | --- | --- | --- |
-| Clickjacking and browser hardening | **Fixed** | Every response now sends `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `nosniff`, a strict referrer policy and a permissions policy (next.config.ts; checked by the smoke test) |
-| CSRF | OK | Server actions check the request origin (Next.js); session cookies are SameSite; the AI route takes a JSON body only |
+| Clickjacking and browser hardening | **Fixed** | Every response now sends `X-Frame-Options: DENY`, a content security policy limited to `frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'`, HSTS, `nosniff`, a strict referrer policy and a permissions policy (next.config.ts; checked by the smoke test). A full script policy is not set yet: Next.js needs per-request nonces for that, which is a larger change |
+| CSRF | OK, **hardened** | Server actions check the request origin (Next.js). Session cookies are `SameSite=Lax` (Neon Auth default; nothing overrides it). The AI route now also refuses requests that the browser marks as cross-site (tested) |
 | AI cost | OK | Live AI off; when on, 10 requests per person per hour and 100 for all staff per day, counted in Postgres |
 | AI input and output | OK | Only a preset question goes in; the figures are read from the database by the server; the answer's shape is checked and shown as plain text |
-| Error details | OK | Users see a generic message and a reference; logs hold no stack traces with data, no passwords, no connection strings |
+| Error details | OK, **hardened** | Users see a generic message and a reference. Logs hold no passwords or connection strings; email addresses are now removed from auth-service messages before logging, and AI errors log only their type and status |
 
 ## Open risks for the owner
 
 **R1. Passwords can be guessed directly against Neon Auth (known since ticket 15).** The app limits sign-in attempts, but the Neon Auth address itself accepts sign-ins too, outside the app's limit. The address is not shown in the browser (it is only in the server's settings), but its pattern can be guessed. Neon does not document a rate limit for the managed service, and this check could not test it (the review environment cannot reach Neon Auth). What reduces the risk today: no public sign-up, 12+ character passwords, only the production web address is trusted, sign-in events are logged, and the data is demonstration data only. **Before real Kajang data (D8):** ask Neon support what limits apply to `/sign-in/email`; if none, consider Neon's IP Allow (note: Neon says Managed Better Auth does not work with IP Allow today) or moving to a self-hosted Better Auth inside the app, where its built-in rate limit runs.
 
 **R2. Google sign-in is switched on in Neon Auth on `main` and `dev`.** Neon turns on shared Google sign-in by default. The app never offers it (D7 says no Google sign-in) and the app's `/api/auth` pass-through refuses it, but the Neon Auth address may still accept a Google sign-in and create an account. Such an account would get **no role**, so it would see only "no role yet" and no data. **Recommended:** remove the Google provider on `main` and `dev`. This is a production setting change, so it needs the owner's OK.
+
+**What the role tests do not cover.** Account lookups (`getAccountAccess`) and Neon Auth are replaced by test doubles, so the database query that reads a person's role is tested separately (tests/auth.test.ts, PGlite), not in the matrix. The page-gate wiring is checked by reading the layout files, not by rendering them. An allowed caller passes when it is not refused; it may still stop at a later step (for example a validation or database error).
+
+**R4. Account lockout by someone who knows a colleague's email.** 50 failed attempts for one email in 15 minutes lock that email out for everyone, wherever they sign in from. This protects passwords from guessing; the cost is that the account can be blocked for 15 minutes at a time. Acceptable for a demo; revisit before real use (for example a longer per-address limit and a shorter per-email one).
+
+**R5. A demoted admin may keep Neon's own admin flag.** When an admin is demoted, the app role is saved first, then Neon's admin flag is removed. If that second step fails, the app shows a warning and the person has no admin rights in this app (the app role wins), but they would keep admin rights on the Neon Auth address itself (see R1). Fix if it happens: give the role again on **Staff accounts**, or remove the flag in the Neon Console.
 
 **R3. Password reset emails come from Neon's shared sender.** Already listed in ticket 15 as an open item (Neon recommends a custom email provider for real use).
 

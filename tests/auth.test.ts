@@ -108,7 +108,7 @@ describe("sign-in rate limit", () => {
   it("trusts address headers only on Vercel, preferring Vercel's own header", () => {
     const h = new Headers({ "x-vercel-forwarded-for": "198.51.100.9", "x-forwarded-for": "198.51.100.8, 10.0.0.1" });
     expect(clientIp(h, true)).toBe("198.51.100.9");
-    expect(clientIp(new Headers({ "x-forwarded-for": "198.51.100.8, 10.0.0.1" }), true)).toBe("198.51.100.8");
+    expect(clientIp(new Headers({ "x-forwarded-for": "198.51.100.8, 10.0.0.1" }), true)).toBeNull();
     expect(clientIp(h, false)).toBeNull();
     expect(clientIp(new Headers(), true)).toBeNull();
   });

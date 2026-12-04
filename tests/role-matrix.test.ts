@@ -180,6 +180,16 @@ describe("every server action and API route checks the role on the server", () =
   });
 });
 
+describe("cross-site requests", () => {
+  it("the AI route refuses a request another site's page sends, even with a valid session", async () => {
+    state.session = user("a");
+    state.live = { role: "admin", authRole: "admin", disabled: false };
+    const req = new Request("http://x/api/insights", { method: "POST", body: "{}", headers: { "sec-fetch-site": "cross-site" } });
+    expect((await insightsRoute.POST(req)).status).toBe(403);
+    expect(state.touched).toEqual([]);
+  });
+});
+
 describe("page gates", () => {
   const permissions = Object.keys(ALLOWED) as Permission[];
   for (const who of WHO) {
@@ -218,18 +228,34 @@ describe("nothing callable is left out of these tests", () => {
       return statSync(f).isDirectory() ? files(f) : [f];
     });
   }
-  const source = [...files("app"), ...files("lib"), ...files("components")].filter((f) => /\.tsx?$/.test(f));
+  const skip = new Set(["node_modules", ".next", ".git", "tests", "coverage"]);
+  function code(dir: string): string[] {
+    return readdirSync(dir).flatMap((n) => {
+      if (skip.has(n)) return [];
+      const f = join(dir, n);
+      return statSync(f).isDirectory() ? code(f) : /\.(ts|tsx|js|mjs)$/.test(n) ? [f] : [];
+    });
+  }
+  const source = code(".");
 
   it("every exported server action is tested here or listed as public on purpose", () => {
     const exported = source
-      .filter((f) => /^\s*["']use server["']/.test(readFileSync(f, "utf8")))
-      .flatMap((f) => [...readFileSync(f, "utf8").matchAll(/export async function (\w+)/g)].map((m) => m[1]));
+      .map((f) => readFileSync(f, "utf8"))
+      .filter((txt) => /["']use server["']/.test(txt))
+      .flatMap((txt) => {
+        // A "use server" inside a function body would make an action this scan cannot name.
+        const fileLevel = /^(\s*\/\/.*\n|\s*\/\*[\s\S]*?\*\/\s*)*\s*["']use server["']/.test(txt);
+        if (!fileLevel) return ["<inline use server>"];
+        const names = [...txt.matchAll(/export\s+(?:async\s+)?(?:function\s+(\w+)|const\s+(\w+))/g)].map((m) => m[1] ?? m[2]);
+        const lists = [...txt.matchAll(/export\s*\{([^}]*)\}/g)].flatMap((m) => m[1].split(",").map((x) => x.trim().split(/\s+as\s+/).pop()!));
+        return [...names, ...lists].filter(Boolean);
+      });
     const covered = new Set([...CASES.map((c) => c.name), ...Object.keys(PUBLIC_ACTIONS)]);
     expect(exported.filter((n) => !covered.has(n))).toEqual([]);
   });
 
   it("every API route is tested here or is the restricted auth pass-through", () => {
-    const routes = files("app/api").filter((f) => /route\.ts$/.test(f));
+    const routes = files("app").filter((f) => /route\.(ts|tsx|js)$/.test(f));
     const known = ["app/api/insights/route.ts", "app/api/auth/[...path]/route.ts"];
     expect(routes.map((r) => r.replaceAll("\\", "/")).sort()).toEqual(known.sort());
   });

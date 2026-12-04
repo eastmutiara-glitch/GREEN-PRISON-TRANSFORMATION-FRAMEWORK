@@ -58,7 +58,7 @@ export async function signInAction(_prev: SignInState, formData: FormData): Prom
         return { error: t.errCredentials };
       }
       // Anything else is a set-up problem (for example this web address is not a trusted domain).
-      const message = String((error as { message?: string }).message ?? "").slice(0, 120);
+      const message = String((error as { message?: string }).message ?? "").replace(/\S+@\S+/g, "[email]").slice(0, 120);
       console.error(`[sign-in ${ref}] refused by auth service`, { code, status, message });
       return { error: t.errSetUp(ref) };
     }

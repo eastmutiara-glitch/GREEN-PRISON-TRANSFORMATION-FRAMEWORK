@@ -39,7 +39,7 @@ export async function requestResetAction(_prev: ForgotState, formData: FormData)
       console.error(`[forgot-password ${ref}] refused by auth service`, {
         code: error.code,
         status: error.status,
-        message: String(error.message ?? "").slice(0, 120),
+        message: String(error.message ?? "").replace(/\S+@\S+/g, "[email]").slice(0, 120),
       });
       return { error: t.errNotSent(ref) };
     }

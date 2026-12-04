@@ -1,5 +1,6 @@
 // Browser smoke test (book 4.12). Usage:
-//   SMOKE_EMAIL=... SMOKE_PASSWORD=... node scripts/smoke.mjs https://<preview address> [screenshot-dir]
+//   SMOKE_EMAIL=... SMOKE_PASSWORD=... SMOKE_ALLOWED_ORIGIN=https://<preview> SMOKE_CONFIRM_DEV_DB=1 \
+//     node scripts/smoke.mjs https://<preview> [screenshot-dir]
 // Signs in as an ADMIN test account on the Neon dev branch (never production, never a real
 // person's password), so it can add, edit, delete and reset. It changes the shared dev records and
 // ends with "Reset to sample data", which puts the 28 demo days back.
@@ -13,8 +14,17 @@ if (!email || !password) {
   console.error("Set SMOKE_EMAIL and SMOKE_PASSWORD (an admin test account on the dev branch).");
   process.exit(2);
 }
-if (/^https:\/\/greenprison-ai\.vercel\.app/.test(base)) {
-  console.error("Refusing to run against production: the smoke test changes and resets records.");
+// Allow-list, not deny-list: the test types an admin password into the page and resets records,
+// so it runs only on localhost or on the one address given in SMOKE_ALLOWED_ORIGIN, and only after
+// SMOKE_CONFIRM_DEV_DB=1 says that deployment uses the Neon dev branch.
+const origin = new URL(base).origin;
+const local = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+if (!local && (origin !== process.env.SMOKE_ALLOWED_ORIGIN || !origin.startsWith("https://"))) {
+  console.error(`Refusing ${origin}: set SMOKE_ALLOWED_ORIGIN to exactly this https address (a preview on the dev branch, never production).`);
+  process.exit(2);
+}
+if (process.env.SMOKE_CONFIRM_DEV_DB !== "1") {
+  console.error("Set SMOKE_CONFIRM_DEV_DB=1 to confirm this deployment uses the Neon dev branch: the test changes and resets records.");
   process.exit(2);
 }
 const browser = await puppeteer.launch({
