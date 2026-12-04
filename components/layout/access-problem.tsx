@@ -1,10 +1,12 @@
+"use client";
+
 import { signOutAction } from "@/app/sign-in/actions";
 import { LanguageSwitch } from "@/components/layout/language-switch";
 import { Button } from "@/components/ui/button";
-import { getMessages } from "@/lib/i18n/server";
+import { useI18n } from "@/lib/i18n/client";
 
-export async function AccessProblem({ reason, showSignOut = false }: { reason: "no-role" | "forbidden"; showSignOut?: boolean }) {
-  const t = await getMessages();
+export function AccessProblem({ reason, showSignOut = false }: { reason: "no-role" | "forbidden"; showSignOut?: boolean }) {
+  const { t } = useI18n();
   const text =
     reason === "no-role"
       ? { title: t.access.noRoleTitle, body: t.access.noRoleBody }

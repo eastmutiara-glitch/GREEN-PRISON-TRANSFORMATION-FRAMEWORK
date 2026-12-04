@@ -4,11 +4,9 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { authConfigured } from "@/lib/auth/server";
 import { getSignedIn } from "@/lib/auth/staff";
-import { DepartmentLogo } from "@/components/layout/department-logo";
-import { LanguageSwitch } from "@/components/layout/language-switch";
 import { LanguageProvider } from "@/lib/i18n/client";
 import { getLang } from "@/lib/i18n/server";
-import { messages } from "@/lib/i18n/messages";
+import { SignInChrome, SignInNotSetUp } from "./sign-in-chrome";
 import { SignInForm } from "./sign-in-form";
 
 export const metadata: Metadata = { title: "Sign in / Log masuk · GREEN PRISON DASHBOARD" };
@@ -16,33 +14,10 @@ export const metadata: Metadata = { title: "Sign in / Log masuk · GREEN PRISON 
 async function SignInCard() {
   await connection();
   const lang = await getLang();
-  const t = messages(lang);
-  let body: React.ReactNode;
-  if (!authConfigured()) {
-    body = (
-      <p role="alert" className="rounded-lg border border-amber-200 bg-gold-light px-3 py-2 text-sm text-gold-dark">
-        {t.signIn.notSetUp}
-      </p>
-    );
-  } else {
-    if (await getSignedIn().catch(() => null)) redirect("/");
-    body = <SignInForm />;
-  }
+  if (authConfigured() && (await getSignedIn().catch(() => null))) redirect("/");
   return (
     <LanguageProvider initial={lang}>
-      <div className="mb-4 flex justify-end">
-        <LanguageSwitch tone="light" />
-      </div>
-      <div className="mb-3 flex justify-center">
-        <DepartmentLogo size={96} />
-      </div>
-      <h1 className="text-center font-display text-2xl font-bold text-navy">{t.brand.appName}</h1>
-      <p className="mb-5 text-center text-sm text-muted">
-        {t.brand.department} · {t.brand.pilot} · {t.brand.staffSignIn}
-      </p>
-      {body}
-      <p className="mt-5 text-[13px] text-muted">{t.signIn.noSignUp}</p>
-      <p className="mt-3 text-[13px] text-muted">{t.signIn.demoOnly}</p>
+      <SignInChrome>{authConfigured() ? <SignInForm /> : <SignInNotSetUp />}</SignInChrome>
     </LanguageProvider>
   );
 }
