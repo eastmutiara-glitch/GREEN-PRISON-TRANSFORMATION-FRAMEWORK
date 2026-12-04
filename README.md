@@ -45,6 +45,19 @@ npm run dev                  # open http://localhost:3000
 
 **Live AI is off by default. Do not set `AI_LIVE_ENABLED=true` on the public Vercel deployment.** This MVP has no database, so it cannot enforce a reliable rate limit across Vercel's many server instances (see ARCHITECTURE.md, decision D1). Switch live AI on only for a supervised demo, and set a monthly spending limit in your OpenAI account first.
 
+## Database (v1.1, in progress)
+
+v1.1 adds a Neon Postgres database (Singapore). The pages still use browser storage until ticket 16. Only aggregated daily figures are stored: never inmate names, IDs or other personal data.
+
+- **Where the connection string lives:** `DATABASE_URL` is set in Vercel only. Production uses the Neon `main` branch; every preview and local development use the shared Neon `dev` branch. Never put a connection string in Git, chat or a `NEXT_PUBLIC_` variable. For local work, put the dev branch's URL in `.env.local`, which Git ignores; `npm run db:migrate` and `npm run db:seed` read it from there. For migrations, prefer the dev branch's direct (unpooled) URL as `DATABASE_URL_UNPOOLED`.
+- **Schema:** `db/schema.ts` (tables `daily_records`, `insights`, `ai_requests`). Migrations are SQL files in `db/migrations/`.
+- **Changing the schema:**
+  1. Edit `db/schema.ts`, then run `npm run db:generate`. This writes a new SQL file and needs no database.
+  2. Read the SQL and have it reviewed. **Never use `drizzle-kit push`.**
+  3. Create a Neon branch from `dev` as a backup, then run `npm run db:migrate` against `dev` and check it.
+  4. Production (`main`) is migrated only by the owner, after review, with a backup branch taken first.
+- **Demo data:** `npm run db:seed` loads the 28 demo days, all marked demo. It is safe to re-run: dates that already have a record are left unchanged. Run it against `dev` only; production is not seeded until ticket 16.
+
 ## Reset the demo
 
 On the Data Entry page, select **Reset to sample data** and confirm. This replaces every record in that browser with the 28-day demo dataset and clears the latest insight.
@@ -53,7 +66,7 @@ On the Data Entry page, select **Reset to sample data** and confirm. This replac
 
 ```bash
 npm run typecheck      # TypeScript strict
-npm test               # calculation, validation, storage and AI-route tests
+npm test               # calculation, validation, storage, AI-route and database tests
 npm run build          # production build
 npm run check:bundle   # after a build: no secrets in the browser bundle
 npm run smoke -- http://localhost:3000   # browser smoke test (needs Chrome and a running app)
