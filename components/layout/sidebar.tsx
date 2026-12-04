@@ -3,21 +3,49 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { BarChart3, ClipboardList, LayoutDashboard, Menu, Sparkles, X } from "lucide-react";
+import { BarChart3, ClipboardList, LayoutDashboard, Menu, Sparkles, Users, X } from "lucide-react";
+import { signOutAction } from "@/app/sign-in/actions";
+import { DepartmentLogo } from "@/components/layout/department-logo";
+import { can, ROLE_LABEL, type Permission } from "@/lib/auth/roles";
+import { useStaff } from "@/lib/auth/staff-context";
 import { cn } from "@/lib/utils";
 
-const NAV = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/data-entry", label: "Data Entry", icon: ClipboardList },
-  { href: "/ai-advisor", label: "AI Advisor", icon: Sparkles },
-  { href: "/simulator", label: "Impact Simulator", icon: BarChart3 },
+// Links are hidden for roles that cannot use the page. The page itself also checks on the server.
+const NAV: { href: string; label: string; icon: typeof LayoutDashboard; needs: Permission }[] = [
+  { href: "/", label: "Dashboard", icon: LayoutDashboard, needs: "viewDashboard" },
+  { href: "/data-entry", label: "Data Entry", icon: ClipboardList, needs: "editRecords" },
+  { href: "/ai-advisor", label: "AI Advisor", icon: Sparkles, needs: "generateInsights" },
+  { href: "/simulator", label: "Impact Simulator", icon: BarChart3, needs: "useSimulator" },
+  { href: "/admin/users", label: "Staff accounts", icon: Users, needs: "manageUsers" },
 ];
+
+function StaffBlock() {
+  const staff = useStaff();
+  if (!staff) return null;
+  return (
+    <div className="mx-5 mt-4 border-t border-white/10 pt-4 text-[13px] text-slate-300">
+      <p className="truncate font-semibold text-white" title={staff.email}>
+        {staff.name}
+      </p>
+      <p>{ROLE_LABEL[staff.role]}</p>
+      <form action={signOutAction} className="mt-2">
+        <button
+          type="submit"
+          className="min-h-11 font-semibold text-white underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-gold"
+        >
+          Sign out
+        </button>
+      </form>
+    </div>
+  );
+}
 
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const path = usePathname();
+  const staff = useStaff();
   return (
     <nav aria-label="Main">
-      {NAV.map(({ href, label, icon: Icon }) => {
+      {NAV.filter(({ needs }) => can(staff?.role, needs)).map(({ href, label, icon: Icon }) => {
         const active = href === "/" ? path === "/" : path.startsWith(href);
         return (
           <Link
@@ -41,9 +69,12 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 
 function Brand() {
   return (
-    <div className="px-5 pb-4">
-      <p className="font-display text-xl font-bold text-white">GREENPRISON AI</p>
-      <p className="text-[13px] text-slate-300">Penjara Kajang · Pilot MVP</p>
+    <div className="flex items-center gap-3 px-5 pb-4">
+      <DepartmentLogo size={52} decorative priority />
+      <div>
+        <p className="font-display text-xl font-bold leading-tight text-white">GREENPRISON AI</p>
+        <p className="text-[13px] leading-snug text-slate-300">Jabatan Penjara Malaysia · Pilot MVP</p>
+      </div>
     </div>
   );
 }
@@ -56,12 +87,16 @@ export function Sidebar() {
         <Brand />
         <div className="mb-2 border-t border-white/10" />
         <NavLinks />
+        <StaffBlock />
         <p className="m-5 rounded-lg bg-white/10 p-3 text-[13px] text-slate-300">
           Data is stored in this browser only. Not approved for live prison operations.
         </p>
       </aside>
       <div className="flex items-center justify-between bg-navy px-4 py-3 text-white md:hidden">
-        <p className="font-display text-lg font-bold">GREENPRISON AI</p>
+        <p className="flex items-center gap-2 font-display text-lg font-bold">
+          <DepartmentLogo size={32} className="p-0.5" />
+          GREENPRISON AI
+        </p>
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
@@ -76,6 +111,7 @@ export function Sidebar() {
       {open && (
         <div id="mobile-nav" className="bg-navy pb-3 md:hidden">
           <NavLinks onNavigate={() => setOpen(false)} />
+          <StaffBlock />
         </div>
       )}
     </>

@@ -77,11 +77,11 @@ describe("database schema (from committed migrations)", () => {
     db = await freshDb();
   });
 
-  it("creates only the three planned tables, with no personal-data columns", async () => {
+  it("creates only the planned tables, with no personal-data columns", async () => {
     const tables = await db.execute<{ table_name: string }>(
       sql`select table_name from information_schema.tables where table_schema = 'public' order by table_name`,
     );
-    expect(tables.rows.map((t) => t.table_name)).toEqual(["ai_requests", "daily_records", "insights"]);
+    expect(tables.rows.map((t) => t.table_name)).toEqual(["ai_requests", "daily_records", "insights", "sign_in_attempts", "user_roles"]);
     const cols = await db.execute<{ column_name: string }>(
       sql`select column_name from information_schema.columns where table_schema = 'public'`,
     );

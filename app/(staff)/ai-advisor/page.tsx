@@ -109,7 +109,7 @@ export default function AdvisorPage() {
       {header}
       <Card className="mb-3">
         <CardTitle>Ask about the data</CardTitle>
-        <CardDescription>Uses all Penjara Kajang records in this browser: {periodText}. Only summary figures are sent, never daily rows.</CardDescription>
+        <CardDescription>Uses all records in this browser: {periodText}. Only summary figures are sent, never daily rows.</CardDescription>
         <div className="my-3 flex flex-wrap gap-2" role="group" aria-label="Optional question">
           {(Object.keys(PRESET_QUESTIONS) as PresetQuestionId[]).map((q) => (
             <button

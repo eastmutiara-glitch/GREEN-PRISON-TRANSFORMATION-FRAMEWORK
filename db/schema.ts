@@ -109,3 +109,43 @@ export const aiRequests = pgTable(
 
 export type DailyRecordRow = typeof dailyRecords.$inferSelect;
 export type NewDailyRecordRow = typeof dailyRecords.$inferInsert;
+
+/**
+ * App role for each staff account (ticket 15, D6). Neon Auth holds the account itself
+ * (neon_auth schema); its built-in Admin plugin only knows "admin" and "user", so the
+ * three app roles live here. A user with no row has no access.
+ */
+export const STAFF_ROLES = ["officer", "director", "admin"] as const;
+
+export const userRoles = pgTable(
+  "user_roles",
+  {
+    /** Neon Auth user id (neon_auth.user.id). */
+    userId: text("user_id").primaryKey(),
+    role: text("role", { enum: STAFF_ROLES }).notNull(),
+    updatedBy: text("updated_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check("user_roles_role_valid", sql`${t.role} IN ('officer', 'director', 'admin')`)],
+);
+
+/**
+ * Sign-in attempts, for the rate limit (ticket 15). Counts live in Postgres because Vercel runs
+ * many short-lived copies that share no memory. The email is stored only as a SHA-256 hash.
+ * Rows older than a day are deleted.
+ */
+export const signInAttempts = pgTable(
+  "sign_in_attempts",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    emailHash: text("email_hash").notNull(),
+    ip: text("ip"),
+    succeeded: boolean("succeeded").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("sign_in_attempts_email_created_idx").on(t.emailHash, t.createdAt),
+    index("sign_in_attempts_ip_created_idx").on(t.ip, t.createdAt),
+  ],
+);
