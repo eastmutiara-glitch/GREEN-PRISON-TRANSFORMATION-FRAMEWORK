@@ -74,7 +74,7 @@ export const en = {
   signIn: {
     notSetUp: "Sign-in is not set up on this deployment yet, so the app is closed. Ask the system admin.",
     noSignUp:
-      "Accounts are created by the system admin. There is no public sign-up. Forgotten your password? Ask the admin to set a new one.",
+      "Accounts are created by the system admin. There is no public sign-up.",
     demoOnly: "MVP with demonstration data only. Not actual Kajang Prison results.",
     email: "Work email",
     password: "Password",
@@ -89,6 +89,41 @@ export const en = {
     errSetUp: (ref: string) =>
       `Sign-in could not be completed on this web address. Ask the admin to check the sign-in set-up. (ref ${ref})`,
     errServer: (ref: string) => `Sign-in failed because of a server problem. Try again shortly. (ref ${ref})`,
+  },
+  auth: {
+    subtitleSignIn: "Staff sign-in",
+    subtitleForgot: "Set a new password",
+    subtitleReset: "Set your password",
+    forgotLink: "Forgot your password?",
+    passwordSaved: "Your new password is saved. Sign in with it now.",
+    forgotIntro: "Enter the email your account uses and we will send a link to choose a new password.",
+    backToSignIn: "Back to sign-in",
+    sent:
+      "If that email has an account, a link to set a new password is on its way. It works for one hour. Check the spam folder if it does not arrive within a few minutes.",
+    sending: "Sending…",
+    sendLink: "Email me a link",
+    linkExpired: "This link has expired or was already used.",
+    askNewOne: "Ask for a new one",
+    newPassword: "New password",
+    atLeast: (n: number) => `At least ${n} characters.`,
+    typeAgain: "Type it again",
+    saving: "Saving…",
+    savePassword: "Save password",
+    errEmail: "Enter your work email address.",
+    errOrigin: (ref: string) => `The link could not be prepared on this web address. (ref ${ref})`,
+    errTooManyRequests: (minutes: number) => `Too many requests. Wait ${minutes} minutes and try again.`,
+    errTooManyAttempts: (minutes: number) => `Too many attempts. Wait ${minutes} minutes and try again.`,
+    errNotSent: (ref: string) => `The email could not be sent. Try again shortly, or ask the admin. (ref ${ref})`,
+    errNotSentServer: (ref: string) =>
+      `The email could not be sent because of a server problem. Try again shortly. (ref ${ref})`,
+    errMinLength: (n: number) => `Use at least ${n} characters.`,
+    errMismatch: "The two passwords do not match.",
+    errCheckForm: "Check the form and try again.",
+    errExpired: "This link has expired or was already used. Ask for a new one on the forgot-password page.",
+    errPasswordRefused: "That password was not accepted. Choose a longer one.",
+    errNotSaved: (ref: string) => `The password could not be saved. Try again shortly. (ref ${ref})`,
+    errNotSavedServer: (ref: string) =>
+      `The password could not be saved because of a server problem. Try again shortly. (ref ${ref})`,
   },
   notFound: {
     title: "Page not found",
@@ -477,7 +512,7 @@ export const ms: Messages = {
     notSetUp:
       "Log masuk belum disediakan pada pelaksanaan ini, jadi aplikasi ditutup. Sila hubungi pentadbir sistem.",
     noSignUp:
-      "Akaun diwujudkan oleh pentadbir sistem. Tiada pendaftaran awam. Terlupa kata laluan? Minta pentadbir menetapkan kata laluan baharu.",
+      "Akaun diwujudkan oleh pentadbir sistem. Tiada pendaftaran awam.",
     demoOnly: "MVP dengan data demonstrasi sahaja. Bukan keputusan sebenar Penjara Kajang.",
     email: "E-mel rasmi",
     password: "Kata laluan",
@@ -492,6 +527,41 @@ export const ms: Messages = {
     errSetUp: (ref) =>
       `Log masuk tidak dapat diselesaikan pada alamat web ini. Minta pentadbir menyemak tetapan log masuk. (rujukan ${ref})`,
     errServer: (ref) => `Log masuk gagal kerana masalah pelayan. Cuba lagi sebentar lagi. (rujukan ${ref})`,
+  },
+  auth: {
+    subtitleSignIn: "Log masuk kakitangan",
+    subtitleForgot: "Tetapkan kata laluan baharu",
+    subtitleReset: "Tetapkan kata laluan anda",
+    forgotLink: "Terlupa kata laluan?",
+    passwordSaved: "Kata laluan baharu anda telah disimpan. Log masuk menggunakannya sekarang.",
+    forgotIntro:
+      "Masukkan e-mel akaun anda dan kami akan menghantar pautan untuk memilih kata laluan baharu.",
+    backToSignIn: "Kembali ke log masuk",
+    sent:
+      "Jika e-mel itu mempunyai akaun, pautan untuk menetapkan kata laluan baharu sedang dihantar. Pautan sah selama satu jam. Semak folder spam jika ia tidak diterima dalam beberapa minit.",
+    sending: "Sedang menghantar…",
+    sendLink: "Hantar pautan kepada saya",
+    linkExpired: "Pautan ini telah tamat tempoh atau telah digunakan.",
+    askNewOne: "Minta pautan baharu",
+    newPassword: "Kata laluan baharu",
+    atLeast: (n) => `Sekurang-kurangnya ${n} aksara.`,
+    typeAgain: "Taip sekali lagi",
+    saving: "Sedang menyimpan…",
+    savePassword: "Simpan kata laluan",
+    errEmail: "Masukkan alamat e-mel rasmi anda.",
+    errOrigin: (ref) => `Pautan tidak dapat disediakan pada alamat web ini. (rujukan ${ref})`,
+    errTooManyRequests: (minutes) => `Terlalu banyak permintaan. Tunggu ${minutes} minit dan cuba lagi.`,
+    errTooManyAttempts: (minutes) => `Terlalu banyak cubaan. Tunggu ${minutes} minit dan cuba lagi.`,
+    errNotSent: (ref) => `E-mel tidak dapat dihantar. Cuba lagi sebentar lagi, atau hubungi pentadbir. (rujukan ${ref})`,
+    errNotSentServer: (ref) => `E-mel tidak dapat dihantar kerana masalah pelayan. Cuba lagi sebentar lagi. (rujukan ${ref})`,
+    errMinLength: (n) => `Gunakan sekurang-kurangnya ${n} aksara.`,
+    errMismatch: "Kedua-dua kata laluan tidak sepadan.",
+    errCheckForm: "Semak borang dan cuba lagi.",
+    errExpired: "Pautan ini telah tamat tempoh atau telah digunakan. Minta pautan baharu di halaman terlupa kata laluan.",
+    errPasswordRefused: "Kata laluan itu tidak diterima. Pilih kata laluan yang lebih panjang.",
+    errNotSaved: (ref) => `Kata laluan tidak dapat disimpan. Cuba lagi sebentar lagi. (rujukan ${ref})`,
+    errNotSavedServer: (ref) =>
+      `Kata laluan tidak dapat disimpan kerana masalah pelayan. Cuba lagi sebentar lagi. (rujukan ${ref})`,
   },
   notFound: {
     title: "Halaman tidak dijumpai",

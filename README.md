@@ -77,7 +77,7 @@ Every page needs a signed-in staff account. Sign-in uses Neon Auth (managed Bett
 - Every page, server action and the AI route check the session and role on the server (`lib/auth/staff.ts`).
 - Sign-in is rate-limited in Postgres, per 15 minutes: 5 failed attempts for one email from one network address, 20 from one address, 50 for one email from anywhere. The Neon Auth URL itself is outside this limit (see ARCHITECTURE.md D6/D7 update).
 - The browser can reach only two Neon Auth endpoints through `/api/auth` (read session, sign out). Sign-in, sign-up and admin calls from the browser are refused.
-- Forgotten password: an admin sets a new one on **Staff accounts**. Password reset by email is not built.
+- Forgotten password: select **Forgot your password?** on the sign-in page to get an emailed link (valid one hour), or ask an admin to set a new one on **Staff accounts**. The link only works on a web address that is on the branch's trusted-domain list.
 
 **First admin on a new Neon branch** (once per branch, owner only). Neon Auth cannot set a password from outside the app, so:
 1. In the Neon Console for that branch, open the Auth settings and turn email sign-up **on**.

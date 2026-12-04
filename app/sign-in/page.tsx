@@ -2,34 +2,39 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { AuthFooter, AuthText, FormAlert, NotSetUpAlert } from "@/components/layout/auth-card";
+import { AUTH_LOADING, AuthCard } from "@/components/layout/auth-page";
 import { authConfigured } from "@/lib/auth/server";
 import { getSignedIn } from "@/lib/auth/staff";
-import { LanguageProvider } from "@/lib/i18n/client";
-import { getLang } from "@/lib/i18n/server";
-import { SignInChrome, SignInNotSetUp } from "./sign-in-chrome";
 import { SignInForm } from "./sign-in-form";
 
 export const metadata: Metadata = { title: "Sign in / Log masuk · GREEN PRISON DASHBOARD" };
 
-async function SignInCard() {
+type Search = Promise<{ password?: string | string[] }>;
+
+async function SignInBody({ searchParams }: { searchParams: Search }) {
   await connection();
-  const lang = await getLang();
-  if (authConfigured() && (await getSignedIn().catch(() => null))) redirect("/");
+  if (!authConfigured()) return <NotSetUpAlert />;
+  if (await getSignedIn().catch(() => null)) redirect("/");
+  const { password } = await searchParams;
   return (
-    <LanguageProvider initial={lang}>
-      <SignInChrome>{authConfigured() ? <SignInForm /> : <SignInNotSetUp />}</SignInChrome>
-    </LanguageProvider>
+    <div className="space-y-4">
+      {password === "set" && (
+        <FormAlert tone="ok">
+          <AuthText k="passwordSaved" />
+        </FormAlert>
+      )}
+      <SignInForm />
+    </div>
   );
 }
 
-export default function SignInPage() {
+export default function SignInPage({ searchParams }: { searchParams: Search }) {
   return (
-    <main id="main" className="grid min-h-dvh place-items-center bg-navy px-4 py-10">
-      <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-lg">
-        <Suspense fallback={<p className="text-sm text-muted">Loading… / Memuatkan…</p>}>
-          <SignInCard />
-        </Suspense>
-      </div>
-    </main>
+    <AuthCard subtitle="subtitleSignIn" footer={<AuthFooter kind="sign-in" />}>
+      <Suspense fallback={AUTH_LOADING}>
+        <SignInBody searchParams={searchParams} />
+      </Suspense>
+    </AuthCard>
   );
 }
