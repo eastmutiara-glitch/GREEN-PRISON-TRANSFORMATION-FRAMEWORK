@@ -94,7 +94,8 @@ try {
   await page.waitForSelector('[role="alertdialog"]');
   await shot("3-delete-confirm", false);
   await clickText("Delete record");
-  await page.waitForFunction(() => !document.body.innerText.includes("29 Nov 2026"));
+  // Check the row itself: the edit confirmation above the form also names this date.
+  await page.waitForFunction(() => !document.querySelector('[aria-label="Delete record for 29 Nov 2026"]'));
   check("Deletes after confirmation", true);
 
   // 6. Reset to sample data
