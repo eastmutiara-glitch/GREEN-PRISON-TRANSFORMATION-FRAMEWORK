@@ -17,7 +17,7 @@ export default function DataEntryPage() {
       {!ready ? (
         <LoadingBlock />
       ) : (
-        <div className="grid items-start gap-3 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
           <RecordForm
             key={editing?.id ?? "new"}
             editing={editing}

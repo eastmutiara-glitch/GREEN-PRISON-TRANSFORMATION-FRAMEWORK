@@ -136,12 +136,18 @@ try {
   // 10. Not-found page and phone layout
   await page.goto(base + "/no-such-page", { waitUntil: "networkidle0" });
   check("Friendly 404 page", (await text()).includes("Page not found"));
-  await page.setViewport({ width: 390, height: 844 });
+  await page.setViewport({ width: 375, height: 812 });
   await page.goto(base + "/", { waitUntil: "networkidle0" });
   await waitText("Showing ");
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-  check("No sideways scroll on a phone", !overflow);
   await shot("6-phone");
+  // Every page, at a 375px phone width, must fit without sideways scroll.
+  const pageWidth = () => page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+  for (const path of ["/", "/data-entry", "/ai-advisor", "/simulator"]) {
+    if (path !== "/") await page.goto(base + path, { waitUntil: "networkidle0" });
+    await page.waitForSelector(path === "/data-entry" ? "table" : "h1");
+    const [sw, cw] = await pageWidth();
+    check(`No sideways scroll on a phone: ${path}`, sw <= cw, `scrollWidth ${sw}, clientWidth ${cw}`);
+  }
 } catch (err) {
   check("Smoke test ran to the end", false, err.message);
 } finally {
