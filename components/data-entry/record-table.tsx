@@ -36,7 +36,12 @@ export function RecordTable({ onEdit }: { onEdit: (r: DailyRecord) => void }) {
       {sorted.length === 0 ? (
         <p className="py-8 text-center text-muted">No records yet. Add one with the form, or reset to sample data.</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div
+          className="overflow-x-auto rounded-sm focus-visible:outline-3 focus-visible:outline-gold"
+          tabIndex={0}
+          role="region"
+          aria-label="Records table"
+        >
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="bg-slate-100 text-muted">
