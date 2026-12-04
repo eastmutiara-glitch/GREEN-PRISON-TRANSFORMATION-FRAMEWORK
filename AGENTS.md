@@ -12,6 +12,16 @@
 - One idea per commit; explain each change in plain English.
 - Before calling work done: `npm run typecheck`, `npm test` and `npm run build` pass.
 
+## Working with Neon (v1.1)
+
+- The plan is in `ARCHITECTURE.md` section 15: Neon Postgres in the Singapore region, created through the Vercel integration.
+- Coding agents may use the Neon CLI, skills and MCP server only against a development branch, never the production branch.
+- The owner signs in to Neon (`neon login` or the MCP OAuth prompt) themselves. Agents never create accounts, accept plans or enter payment details.
+- Production `DATABASE_URL` lives only in Vercel. Never paste a connection string or Neon API key into Git, chat, the browser or a `NEXT_PUBLIC_` variable.
+- Schema changes go through Drizzle: `drizzle-kit generate`, review the SQL, branch the database, then migrate. Never `drizzle-kit push`.
+- Store aggregated daily records only. No inmate names, IDs or other personal data in any table.
+- Before using a Neon feature (Auth, Postgres and so on), read Neon's matching agent skill rather than relying on memory.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
