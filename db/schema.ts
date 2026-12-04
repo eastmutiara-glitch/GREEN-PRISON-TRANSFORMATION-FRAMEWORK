@@ -107,7 +107,10 @@ export const aiRequests = pgTable(
     userId: text("user_id").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("ai_requests_user_created_idx").on(t.userId, t.createdAt)],
+  (t) => [
+    index("ai_requests_user_created_idx").on(t.userId, t.createdAt),
+    index("ai_requests_created_idx").on(t.createdAt),
+  ],
 );
 
 export type DailyRecordRow = typeof dailyRecords.$inferSelect;

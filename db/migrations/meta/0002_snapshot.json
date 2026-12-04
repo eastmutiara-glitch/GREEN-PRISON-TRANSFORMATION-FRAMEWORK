@@ -1,5 +1,5 @@
 {
-  "id": "ed7f1b04-8d89-4d71-b73d-2e8bd479138d",
+  "id": "4317212f-c471-4531-a0cd-2b7dfc057dbf",
   "prevId": "43553899-df0d-41a4-8e99-055754d4f75e",
   "version": "7",
   "dialect": "postgresql",
@@ -38,6 +38,21 @@
               "asc": true,
               "nulls": "last"
             },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "ai_requests_created_idx": {
+          "name": "ai_requests_created_idx",
+          "columns": [
             {
               "expression": "created_at",
               "isExpression": false,

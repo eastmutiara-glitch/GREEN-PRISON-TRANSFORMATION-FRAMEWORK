@@ -92,6 +92,19 @@ describe("live AI request limit", () => {
     expect(await takeAiRequest(db, "u1", new Date(now.getTime() + 61 * 60 * 1000))).toBe(true);
   });
 
+  it("does not let one person's refused requests use up everyone's daily budget", async () => {
+    const now = new Date("2026-12-01T10:00:00Z");
+    for (let i = 0; i < AI_ALL_USERS_PER_DAY + 20; i++) await takeAiRequest(db, "hammer", now);
+    expect(await takeAiRequest(db, "colleague", now)).toBe(true);
+  });
+
+  it("prunes requests older than a day", async () => {
+    await takeAiRequest(db, "u1", new Date("2026-12-01T10:00:00Z"));
+    await takeAiRequest(db, "u1", new Date("2026-12-03T10:00:00Z"));
+    const rows = await db.execute(sql`select count(*)::int as n from ai_requests`);
+    expect((rows as unknown as { rows: { n: number }[] }).rows[0].n).toBe(1);
+  });
+
   it("caps all staff together per day", async () => {
     const now = new Date("2026-12-01T10:00:00Z");
     for (let i = 0; i < AI_ALL_USERS_PER_DAY; i++) await takeAiRequest(db, `user-${i}`, now);
@@ -145,5 +158,9 @@ describe("AI Advisor actions", () => {
     const latest = await latestInsight(db);
     expect(latest).toMatchObject({ source: "rule-based-example", question: "top-category", lang: "ms", periodFrom: "2026-11-01" });
     expect(latest?.findings.length).toBeGreaterThan(0);
+    // Asking again with nothing changed does not add another row.
+    await actions.exampleInsightAction("top-category");
+    const rows = await db.execute(sql`select count(*)::int as n from insights`);
+    expect((rows as unknown as { rows: { n: number }[] }).rows[0].n).toBe(1);
   });
 });

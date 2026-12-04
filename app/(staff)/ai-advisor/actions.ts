@@ -7,7 +7,7 @@ import { getDb } from "@/db/client";
 import { checkAccess } from "@/lib/auth/staff";
 import { getLang } from "@/lib/i18n/server";
 import { insightSource } from "@/lib/insight-source";
-import { latestInsight, saveInsight } from "@/lib/insights-db";
+import { latestInsight, sameAsLatest, saveInsight } from "@/lib/insights-db";
 import { ruleBasedInsights } from "@/lib/rule-based-insights";
 import type { SavedInsight } from "@/lib/types";
 
@@ -45,6 +45,9 @@ export async function exampleInsightAction(rawQuestion: unknown): Promise<Insigh
     const source = await insightSource(db);
     if (!source) return { ok: false, error: "no-records" };
     const lang = await getLang();
+    // Asking again with nothing changed returns the saved one instead of adding another row.
+    const same = await sameAsLatest(db, { source: "rule-based-example", question: q.data, dataFingerprint: source.dataFingerprint, lang });
+    if (same) return { ok: true, insight: same };
     const insight = await saveInsight(
       db,
       {

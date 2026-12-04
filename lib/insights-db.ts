@@ -1,6 +1,6 @@
 // Shared AI insights and the AI request limit, in Postgres (ticket 17). No session checks here:
 // the route and server actions check the role first, then call these.
-import { and, count, desc, gte, eq } from "drizzle-orm";
+import { and, count, desc, gte, eq, lt } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { aiRequests, insights } from "@/db/schema";
 import type { Lang } from "@/lib/i18n/config";
@@ -66,16 +66,35 @@ export async function saveInsight(db: Db, insight: NewInsight, userId: string): 
 
 /**
  * Records one live AI request for this user, then decides whether it may go ahead. Written first
- * and counted afterwards, so parallel requests see each other. Refused requests still count, so
- * hammering the button does not help.
+ * and counted afterwards, so parallel requests see each other (a race can only refuse too much,
+ * never allow too much). A refused request is taken back out, so one person hammering the button
+ * cannot use up the shared daily budget for everyone else. Rows older than a day are pruned.
  */
 export async function takeAiRequest(db: Db, userId: string, now: Date = new Date()): Promise<boolean> {
-  await db.insert(aiRequests).values({ userId, createdAt: now });
   const hourAgo = new Date(now.getTime() - 60 * 60 * 1000);
   const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-  const [[mine], [all]] = await Promise.all([
+  await db.delete(aiRequests).where(lt(aiRequests.createdAt, dayAgo));
+  const [mine] = await db.insert(aiRequests).values({ userId, createdAt: now }).returning({ id: aiRequests.id });
+  const [[own], [all]] = await Promise.all([
     db.select({ n: count() }).from(aiRequests).where(and(eq(aiRequests.userId, userId), gte(aiRequests.createdAt, hourAgo))),
     db.select({ n: count() }).from(aiRequests).where(gte(aiRequests.createdAt, dayAgo)),
   ]);
-  return Number(mine.n) <= AI_PER_USER_PER_HOUR && Number(all.n) <= AI_ALL_USERS_PER_DAY;
+  const allowed = Number(own.n) <= AI_PER_USER_PER_HOUR && Number(all.n) <= AI_ALL_USERS_PER_DAY;
+  if (!allowed) await db.delete(aiRequests).where(eq(aiRequests.id, mine.id));
+  return allowed;
+}
+
+/** True when the newest insight already says the same thing (same data, source, question, language). */
+export async function sameAsLatest(
+  db: Db,
+  key: { source: SavedInsight["source"]; question: PresetQuestionId | null; dataFingerprint: string; lang: Lang },
+): Promise<SavedInsight | null> {
+  const cur = await latestInsight(db);
+  if (!cur) return null;
+  return cur.source === key.source &&
+    cur.question === key.question &&
+    cur.dataFingerprint === key.dataFingerprint &&
+    (cur.lang ?? "en") === key.lang
+    ? cur
+    : null;
 }

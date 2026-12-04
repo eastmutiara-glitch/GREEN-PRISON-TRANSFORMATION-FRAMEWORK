@@ -122,9 +122,10 @@ export async function handleInsights(req: Request, deps: Deps): Promise<Response
   const id = ref();
   let source: InsightSource | null;
   try {
-    if (deps.rateLimit && !(await deps.rateLimit()))
-      return json(429, { code: "RATE_LIMITED", message: "Too many requests. Please try again later." });
+    // Records first, so "no records yet" does not use up one of the person's AI requests.
     source = await deps.source();
+    if (source && deps.rateLimit && !(await deps.rateLimit()))
+      return json(429, { code: "RATE_LIMITED", message: "Too many requests. Please try again later." });
   } catch (err) {
     log(`[insights] ref ${id} database step failed`, err instanceof Error ? err.name : err);
     return json(500, { code: "SERVER_ERROR", ref: id, message: "The request could not be processed." });

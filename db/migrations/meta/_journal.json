@@ -19,8 +19,8 @@
     {
       "idx": 2,
       "version": "7",
-      "when": 1796381283109,
-      "tag": "0002_insights_lang",
+      "when": 1796381765952,
+      "tag": "0002_insights_lang_and_ai_index",
       "breakpoints": true
     }
   ]

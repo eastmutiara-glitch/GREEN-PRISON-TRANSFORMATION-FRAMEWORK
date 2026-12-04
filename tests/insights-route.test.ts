@@ -41,10 +41,13 @@ describe("POST /api/insights", () => {
     const req = new Request("http://x/api/insights", { method: "POST", body, duplex: "half" } as RequestInit);
     expect((await handleInsights(req, d({ env: on, callModel: okModel }))).status).toBe(400);
   });
-  it("says so when there are no records yet", async () => {
-    const res = await handleInsights(post(good), { env: on, callModel: okModel, source: async () => null });
+  it("says so when there are no records yet, without using up an AI request", async () => {
+    let taken = 0;
+    const rateLimit = async () => (taken++, true);
+    const res = await handleInsights(post(good), { env: on, callModel: okModel, source: async () => null, rateLimit });
     expect(res.status).toBe(400);
     expect((await res.json()).code).toBe("NO_RECORDS");
+    expect(taken).toBe(0);
   });
   it("trims an over-long but usable model answer instead of failing", async () => {
     const long = async () => JSON.stringify({ findings: Array(8).fill("f".repeat(700)), recommendations: ["b"], limitations: ["c"] });

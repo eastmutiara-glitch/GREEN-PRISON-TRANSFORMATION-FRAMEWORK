@@ -61,7 +61,7 @@ export function StoreProvider({
   const [lastInsight, setLastInsight] = useState<SavedInsight | null>(initialInsight);
   // Insight answers can also arrive out of order; keep the newest by its creation time.
   const showInsight = useCallback((insight: SavedInsight | null) => {
-    setLastInsight((cur) => (insight && cur && cur.createdAt > insight.createdAt ? cur : insight ?? cur));
+    setLastInsight((cur) => (insight && cur && Date.parse(cur.createdAt) > Date.parse(insight.createdAt) ? cur : insight ?? cur));
   }, []);
 
   // Answers can arrive out of order (a slow reload after a quick save). Only the answer to the
