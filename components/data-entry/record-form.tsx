@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import { fmtDate, fmtNum, todayLocal } from "@/lib/format";
+import { useI18n } from "@/lib/i18n/client";
+import { translateKnown } from "@/lib/i18n/messages";
 import { useStore } from "@/lib/store";
 import type { DailyRecord } from "@/lib/types";
 import { validateRecord, type FieldErrors, type RecordInput } from "@/lib/validation";
@@ -73,6 +75,9 @@ export function RecordForm({ editing, onDone }: { editing: DailyRecord | null; o
   const [values, setValues] = useState<FormValues>(() => (editing ? toFormValues(editing) : { ...EMPTY, date: todayLocal() }));
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saved, setSaved] = useState<string | null>(null);
+  const { t, lang } = useI18n();
+  const f = t.dataEntry;
+  const err = (k: keyof RecordInput) => (errors[k] ? translateKnown(errors[k], lang) : undefined);
 
   const set = (k: keyof RecordInput) => (v: string) => {
     setValues((s) => ({ ...s, [k]: v }));
@@ -95,7 +100,7 @@ export function RecordForm({ editing, onDone }: { editing: DailyRecord | null; o
     if (editing) updateRecord(editing.id, result.value);
     else addRecord(result.value);
     setErrors({});
-    setSaved(`Record for ${fmtDate(result.value.date)} saved. Dashboard figures are updated.`);
+    setSaved(f.saved(fmtDate(result.value.date, true, lang)));
     if (editing) onDone();
     else setValues({ ...EMPTY, date: "" });
   }
@@ -104,11 +109,11 @@ export function RecordForm({ editing, onDone }: { editing: DailyRecord | null; o
 
   return (
     <Card>
-      <CardTitle>{editing ? `Edit record for ${fmtDate(editing.date)}` : "Add a daily record"}</CardTitle>
-      <CardDescription>One record per date. Quantities in kg, money in RM. Fields marked optional can be left blank.</CardDescription>
+      <CardTitle>{editing ? f.editTitle(fmtDate(editing.date, true, lang)) : f.addTitle}</CardTitle>
+      <CardDescription>{f.formDescription}</CardDescription>
       {errorCount > 0 && (
         <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-danger">
-          Please fix {errorCount} field{errorCount === 1 ? "" : "s"} below. Nothing was saved.
+          {f.fixFields(errorCount)}
         </p>
       )}
       {saved && (
@@ -118,46 +123,46 @@ export function RecordForm({ editing, onDone }: { editing: DailyRecord | null; o
       )}
       <form onSubmit={submit} noValidate className="space-y-3">
         <div className="max-w-60">
-          <Field id="date" type="date" label="Date" value={values.date} error={errors.date} onChange={set("date")} />
+          <Field id="date" type="date" label={f.date} value={values.date} error={err("date")} onChange={set("date")} />
         </div>
         <fieldset className="rounded-lg border border-line p-3">
-          <legend className="px-1 font-semibold text-navy">Food waste generated (kg)</legend>
+          <legend className="px-1 font-semibold text-navy">{f.generatedLegend}</legend>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field id="vegetablePrepKg" label="Vegetable preparation" value={values.vegetablePrepKg} error={errors.vegetablePrepKg} onChange={set("vegetablePrepKg")} />
-            <Field id="fishPrepKg" label="Fish preparation" value={values.fishPrepKg} error={errors.fishPrepKg} onChange={set("fishPrepKg")} />
-            <Field id="riceKg" label="Rice" value={values.riceKg} error={errors.riceKg} onChange={set("riceKg")} />
-            <Field id="leftoverVegKg" label="Leftover vegetables" value={values.leftoverVegKg} error={errors.leftoverVegKg} onChange={set("leftoverVegKg")} />
+            <Field id="vegetablePrepKg" label={t.categories.vegetablePrepKg} value={values.vegetablePrepKg} error={err("vegetablePrepKg")} onChange={set("vegetablePrepKg")} />
+            <Field id="fishPrepKg" label={t.categories.fishPrepKg} value={values.fishPrepKg} error={err("fishPrepKg")} onChange={set("fishPrepKg")} />
+            <Field id="riceKg" label={t.categories.riceKg} value={values.riceKg} error={err("riceKg")} onChange={set("riceKg")} />
+            <Field id="leftoverVegKg" label={t.categories.leftoverVegKg} value={values.leftoverVegKg} error={err("leftoverVegKg")} onChange={set("leftoverVegKg")} />
           </div>
           <p className="mt-3 flex justify-between rounded-lg bg-canvas px-3 py-2 font-semibold">
-            <span>Total food waste (calculated)</span>
+            <span>{f.totalCalculated}</span>
             <span className="whitespace-nowrap">{total === null ? "—" : `${fmtNum(total, 1)} kg`}</span>
           </p>
         </fieldset>
         <fieldset className="rounded-lg border border-line p-3">
-          <legend className="px-1 font-semibold text-navy">Recovery (kg)</legend>
+          <legend className="px-1 font-semibold text-navy">{f.recoveryLegend}</legend>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field id="compostedKg" label="Food waste composted" value={values.compostedKg} error={errors.compostedKg} onChange={set("compostedKg")} />
-            <Field id="otherFoodRecoveryKg" label="Other verified food recovery" value={values.otherFoodRecoveryKg} error={errors.otherFoodRecoveryKg} onChange={set("otherFoodRecoveryKg")} />
+            <Field id="compostedKg" label={f.composted} value={values.compostedKg} error={err("compostedKg")} onChange={set("compostedKg")} />
+            <Field id="otherFoodRecoveryKg" label={f.otherRecovery} value={values.otherFoodRecoveryKg} error={err("otherFoodRecoveryKg")} onChange={set("otherFoodRecoveryKg")} />
             <div className="sm:col-span-2">
-              <Field id="recyclablesKg" label="Non-food recyclables (optional)" value={values.recyclablesKg} error={errors.recyclablesKg} hint="Reported separately. Not counted in food recovery." onChange={set("recyclablesKg")} />
+              <Field id="recyclablesKg" label={f.recyclables} value={values.recyclablesKg} error={err("recyclablesKg")} hint={f.recyclablesHint} onChange={set("recyclablesKg")} />
             </div>
           </div>
         </fieldset>
         <fieldset className="rounded-lg border border-line p-3">
-          <legend className="px-1 font-semibold text-navy">Finance (RM) and training</legend>
+          <legend className="px-1 font-semibold text-navy">{f.financeLegend}</legend>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field id="avoidedExpenditureRm" label="Documented avoided expenditure (optional)" value={values.avoidedExpenditureRm} error={errors.avoidedExpenditureRm} hint="Leave blank if not documented." onChange={set("avoidedExpenditureRm")} />
-            <Field id="interventionCostRm" label="Incremental intervention cost (optional)" value={values.interventionCostRm} error={errors.interventionCostRm} onChange={set("interventionCostRm")} />
-            <Field id="newlyTrainedInmates" label="Newly trained inmates (optional)" inputMode="numeric" value={values.newlyTrainedInmates} error={errors.newlyTrainedInmates} hint="Aggregate count only. No names or IDs." onChange={set("newlyTrainedInmates")} />
+            <Field id="avoidedExpenditureRm" label={f.avoided} value={values.avoidedExpenditureRm} error={err("avoidedExpenditureRm")} hint={f.avoidedHint} onChange={set("avoidedExpenditureRm")} />
+            <Field id="interventionCostRm" label={f.intervention} value={values.interventionCostRm} error={err("interventionCostRm")} onChange={set("interventionCostRm")} />
+            <Field id="newlyTrainedInmates" label={f.trained} inputMode="numeric" value={values.newlyTrainedInmates} error={err("newlyTrainedInmates")} hint={f.trainedHint} onChange={set("newlyTrainedInmates")} />
           </div>
         </fieldset>
         <div className="flex flex-wrap gap-2">
-          <Button type="submit">{editing ? "Save changes" : "Save record"}</Button>
+          <Button type="submit">{editing ? f.saveChanges : f.saveRecord}</Button>
           {editing ? (
-            <Button type="button" variant="outline" onClick={onDone}>Cancel editing</Button>
+            <Button type="button" variant="outline" onClick={onDone}>{f.cancelEditing}</Button>
           ) : (
             <Button type="button" variant="ghost" onClick={() => { setValues({ ...EMPTY, date: "" }); setErrors({}); setSaved(null); }}>
-              Clear form
+              {f.clearForm}
             </Button>
           )}
         </div>

@@ -3,6 +3,7 @@
 import * as React from "react";
 import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/lib/i18n/client";
 
 interface ConfirmDialogProps {
   trigger: React.ReactNode;
@@ -14,6 +15,7 @@ interface ConfirmDialogProps {
 
 /** shadcn-style confirmation dialog built on Radix AlertDialog. */
 export function ConfirmDialog({ trigger, title, description, confirmLabel, onConfirm }: ConfirmDialogProps) {
+  const { t } = useI18n();
   return (
     <AlertDialogPrimitive.Root>
       <AlertDialogPrimitive.Trigger asChild>{trigger}</AlertDialogPrimitive.Trigger>
@@ -33,7 +35,7 @@ export function ConfirmDialog({ trigger, title, description, confirmLabel, onCon
               </Button>
             </AlertDialogPrimitive.Action>
             <AlertDialogPrimitive.Cancel asChild>
-              <Button variant="outline">Cancel</Button>
+              <Button variant="outline">{t.common.cancel}</Button>
             </AlertDialogPrimitive.Cancel>
           </div>
         </AlertDialogPrimitive.Content>

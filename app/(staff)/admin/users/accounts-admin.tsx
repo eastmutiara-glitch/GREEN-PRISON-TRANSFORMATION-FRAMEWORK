@@ -1,12 +1,14 @@
 "use client";
 
 import { useActionState } from "react";
+import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/input";
 import type { StaffAccount } from "@/lib/auth/accounts";
-import { resolveRole, ROLE_LABEL, STAFF_ROLES } from "@/lib/auth/roles";
+import { resolveRole, STAFF_ROLES } from "@/lib/auth/roles";
+import { useI18n } from "@/lib/i18n/client";
 import {
   createStaffAction,
   setDisabledAction,
@@ -31,12 +33,18 @@ function Result({ state }: { state: ActionState }) {
   );
 }
 
+export function AccountsHeader() {
+  const { t } = useI18n();
+  return <PageHeader title={t.admin.title} description={t.admin.description} />;
+}
+
 function RoleOptions() {
+  const { t } = useI18n();
   return (
     <>
       {STAFF_ROLES.map((r) => (
         <option key={r} value={r}>
-          {ROLE_LABEL[r]}
+          {t.roles[r]}
         </option>
       ))}
     </>
@@ -45,34 +53,33 @@ function RoleOptions() {
 
 export function CreateAccountForm() {
   const [state, action, pending] = useActionState(createStaffAction, null);
+  const { t } = useI18n();
+  const a = t.admin;
   return (
     <Card>
-      <CardTitle>New account</CardTitle>
-      <CardDescription>
-        Officers record data. Directors view results. Admins also manage accounts. Give the first password to the
-        person directly, never by group chat.
-      </CardDescription>
+      <CardTitle>{a.newTitle}</CardTitle>
+      <CardDescription>{a.newDescription}</CardDescription>
       <form action={action} className="space-y-3">
         <div>
-          <Label htmlFor="new-name">Name</Label>
+          <Label htmlFor="new-name">{a.name}</Label>
           <Input id="new-name" name="name" required maxLength={100} autoComplete="off" />
         </div>
         <div>
-          <Label htmlFor="new-email">Work email</Label>
+          <Label htmlFor="new-email">{a.email}</Label>
           <Input id="new-email" name="email" type="email" required maxLength={254} autoComplete="off" />
         </div>
         <div>
-          <Label htmlFor="new-password">First password (12 to 128 characters)</Label>
+          <Label htmlFor="new-password">{a.firstPassword}</Label>
           <Input id="new-password" name="password" type="password" required minLength={12} maxLength={128} autoComplete="new-password" />
         </div>
         <div>
-          <Label htmlFor="new-role">Role</Label>
+          <Label htmlFor="new-role">{a.role}</Label>
           <Select id="new-role" name="role" defaultValue="officer">
             <RoleOptions />
           </Select>
         </div>
         <Button type="submit" disabled={pending}>
-          {pending ? "Creating…" : "Create account"}
+          {pending ? a.creating : a.create}
         </Button>
         <Result state={state} />
       </form>
@@ -86,27 +93,29 @@ function AccountRow({ account, isSelf }: { account: StaffAccount; isSelf: boolea
   const [pwState, pwAction, pwPending] = useActionState(setPasswordAction, null);
   const role = resolveRole(account.role, account.authRole);
   const fromConsole = role === "admin" && account.role === null;
+  const { t } = useI18n();
+  const a = t.admin;
   return (
     <li className="border-t border-line py-3 first:border-t-0">
       <div className="flex flex-wrap items-center gap-2">
         <p className="font-semibold text-ink">{account.name || account.email}</p>
-        {isSelf && <Badge variant="example">You</Badge>}
-        {account.disabled && <Badge variant="example" className="bg-red-100 text-danger">Disabled</Badge>}
-        {!role && <Badge variant="stale">No role (no access)</Badge>}
-        {fromConsole && <Badge variant="stale">Admin set in Neon Console: save the role here</Badge>}
+        {isSelf && <Badge variant="example">{a.you}</Badge>}
+        {account.disabled && <Badge variant="example" className="bg-red-100 text-danger">{a.disabled}</Badge>}
+        {!role && <Badge variant="stale">{a.noRole}</Badge>}
+        {fromConsole && <Badge variant="stale">{a.fromConsole}</Badge>}
       </div>
       <p className="text-sm text-muted">{account.email}</p>
       <div className="mt-2 flex flex-wrap items-end gap-3">
         <form action={roleAction} className="flex items-end gap-2">
           <input type="hidden" name="userId" value={account.userId} />
           <div>
-            <Label htmlFor={`role-${account.userId}`}>Role</Label>
+            <Label htmlFor={`role-${account.userId}`}>{a.role}</Label>
             <Select id={`role-${account.userId}`} name="role" defaultValue={role ?? "officer"} className="w-36">
               <RoleOptions />
             </Select>
           </div>
           <Button type="submit" variant="outline" disabled={rolePending}>
-            {rolePending ? "Saving…" : role && !fromConsole ? "Save role" : "Give role"}
+            {rolePending ? a.saving : role && !fromConsole ? a.saveRole : a.giveRole}
           </Button>
         </form>
         {!isSelf && (
@@ -114,21 +123,21 @@ function AccountRow({ account, isSelf }: { account: StaffAccount; isSelf: boolea
             <input type="hidden" name="userId" value={account.userId} />
             <input type="hidden" name="disabled" value={account.disabled ? "false" : "true"} />
             <Button type="submit" variant={account.disabled ? "outline" : "destructive"} disabled={disPending}>
-              {account.disabled ? "Enable" : "Disable"}
+              {account.disabled ? a.enable : a.disable}
             </Button>
           </form>
         )}
       </div>
       <details className="mt-2">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-emerald">Set a new password</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-emerald">{a.newPasswordSummary}</summary>
         <form action={pwAction} className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="userId" value={account.userId} />
           <div className="min-w-56 flex-1">
-            <Label htmlFor={`pw-${account.userId}`}>New password (12 to 128 characters)</Label>
+            <Label htmlFor={`pw-${account.userId}`}>{a.newPassword}</Label>
             <Input id={`pw-${account.userId}`} name="password" type="password" required minLength={12} maxLength={128} autoComplete="new-password" />
           </div>
           <Button type="submit" variant="outline" disabled={pwPending}>
-            {pwPending ? "Saving…" : "Set password"}
+            {pwPending ? a.saving : a.setPassword}
           </Button>
         </form>
       </details>
@@ -140,10 +149,11 @@ function AccountRow({ account, isSelf }: { account: StaffAccount; isSelf: boolea
 }
 
 export function AccountList({ accounts, currentUserId }: { accounts: StaffAccount[]; currentUserId: string }) {
+  const { t } = useI18n();
   return (
     <Card>
-      <CardTitle>Accounts</CardTitle>
-      <CardDescription>{accounts.length} account{accounts.length === 1 ? "" : "s"}. A disabled account cannot sign in.</CardDescription>
+      <CardTitle>{t.admin.listTitle}</CardTitle>
+      <CardDescription>{t.admin.listDescription(accounts.length)}</CardDescription>
       <ul>
         {accounts.map((a) => (
           <AccountRow key={a.userId} account={a} isSelf={a.userId === currentUserId} />

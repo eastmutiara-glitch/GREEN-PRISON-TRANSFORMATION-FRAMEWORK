@@ -13,7 +13,7 @@ async function Gate({ permission, children }: { permission: Permission; children
 
 export function RoleGate({ permission, children }: { permission: Permission; children: React.ReactNode }) {
   return (
-    <Suspense fallback={<LoadingBlock label="Checking access…" />}>
+    <Suspense fallback={<LoadingBlock label="checkingAccess" />}>
       <Gate permission={permission}>{children}</Gate>
     </Suspense>
   );

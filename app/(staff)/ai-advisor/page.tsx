@@ -10,7 +10,8 @@ import { DEFAULT_EMISSIONS_FACTOR_T_PER_T } from "@/lib/assumptions";
 import { aggregateForAI } from "@/lib/calculations";
 import { fingerprint } from "@/lib/fingerprint";
 import { fmtDate, fmtDateTime } from "@/lib/format";
-import { PRESET_QUESTIONS } from "@/lib/insights-schema";
+import { useI18n } from "@/lib/i18n/client";
+import { translateKnown } from "@/lib/i18n/messages";
 import { ruleBasedInsights } from "@/lib/rule-based-insights";
 import { useStore } from "@/lib/store";
 import type { PresetQuestionId, SavedInsight } from "@/lib/types";
@@ -24,6 +25,9 @@ export default function AdvisorPage() {
   const [status, setStatus] = useState<Status>("idle");
   const [errorText, setErrorText] = useState("");
   const [live, setLive] = useState<boolean | null>(null);
+  const { t, lang } = useI18n();
+  const a = t.advisor;
+  const day = (iso: string) => fmtDate(iso, true, lang);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,12 +53,13 @@ export default function AdvisorPage() {
       question,
       periodFrom: metrics?.periodFrom ?? null,
       periodTo: metrics?.periodTo ?? null,
+      lang: source === "live-ai" ? "en" : lang,
     });
   }
 
   function showExample() {
     if (!metrics) return;
-    save("rule-based-example", ruleBasedInsights(metrics, question));
+    save("rule-based-example", ruleBasedInsights(metrics, question, lang));
     setStatus("idle");
   }
 
@@ -74,44 +79,41 @@ export default function AdvisorPage() {
         return;
       }
       if (!res.ok) {
-        setErrorText(typeof body.message === "string" ? body.message : "Something went wrong. Please try again.");
+        setErrorText(typeof body.message === "string" ? translateKnown(body.message, lang) : a.errGeneric);
         setStatus("error");
         return;
       }
       const checked = insightSchema.safeParse(body.insight);
       if (!checked.success) {
-        setErrorText("The AI service returned an unexpected answer. Please try again.");
+        setErrorText(a.errBadAnswer);
         setStatus("error");
         return;
       }
       save("live-ai", checked.data);
       setStatus("idle");
     } catch {
-      setErrorText("Could not reach the server. Check your connection and try again.");
+      setErrorText(a.errNetwork);
       setStatus("error");
     }
   }
 
   const header = (
-    <PageHeader
-      title="AI Sustainability Advisor"
-      description="Plain-language findings from the recorded figures. The KPIs are calculated by the app, not by the AI."
-    />
+    <PageHeader title={a.title} description={a.description} />
   );
   if (!ready) return (<>{header}<LoadingBlock /></>);
 
   const periodText = metrics
-    ? `${fmtDate(metrics.periodFrom)} to ${fmtDate(metrics.periodTo)} · ${metrics.recordCount} records`
-    : "No records";
+    ? a.period(day(metrics.periodFrom), day(metrics.periodTo), metrics.recordCount)
+    : a.noRecords;
 
   return (
     <>
       {header}
       <Card className="mb-3">
-        <CardTitle>Ask about the data</CardTitle>
-        <CardDescription>Uses all records in this browser: {periodText}. Only summary figures are sent, never daily rows.</CardDescription>
-        <div className="my-3 flex flex-wrap gap-2" role="group" aria-label="Optional question">
-          {(Object.keys(PRESET_QUESTIONS) as PresetQuestionId[]).map((q) => (
+        <CardTitle>{a.askTitle}</CardTitle>
+        <CardDescription>{a.askDescription(periodText)}</CardDescription>
+        <div className="my-3 flex flex-wrap gap-2" role="group" aria-label={a.questionGroup}>
+          {(Object.keys(a.questions) as PresetQuestionId[]).map((q) => (
             <button
               key={q}
               type="button"
@@ -119,25 +121,25 @@ export default function AdvisorPage() {
               onClick={() => setQuestion(question === q ? null : q)}
               className="min-h-11 rounded-full border border-line bg-white px-4 text-sm font-medium hover:bg-slate-50 focus-visible:outline-3 focus-visible:outline-gold aria-pressed:border-emerald aria-pressed:bg-emerald-light"
             >
-              {PRESET_QUESTIONS[q]}
+              {a.questions[q]}
             </button>
           ))}
         </div>
         {!metrics ? (
-          <p className="text-muted">Add at least one record in Data Entry to generate insights.</p>
+          <p className="text-muted">{a.needRecord}</p>
         ) : (
           <div className="flex flex-wrap items-center gap-2">
             {live === false ? (
               <>
-                <Button onClick={showExample}>Show example insights</Button>
-                <span className="text-sm text-muted">Live AI is switched off on this site to control cost and misuse.</span>
+                <Button onClick={showExample}>{a.showExample}</Button>
+                <span className="text-sm text-muted">{a.liveOff}</span>
               </>
             ) : (
               <>
                 <Button onClick={generate} disabled={status === "loading" || live === null}>
-                  {status === "loading" ? "Generating…" : "Generate insights"}
+                  {status === "loading" ? a.generating : a.generate}
                 </Button>
-                <Button variant="ghost" onClick={showExample}>Show rule-based example</Button>
+                <Button variant="ghost" onClick={showExample}>{a.showRuleBased}</Button>
               </>
             )}
           </div>
@@ -146,8 +148,8 @@ export default function AdvisorPage() {
 
       {status === "loading" && (
         <Card aria-busy="true" className="mb-3">
-          <CardTitle>Generating insights…</CardTitle>
-          <CardDescription>This usually takes under 20 seconds.</CardDescription>
+          <CardTitle>{a.loadingTitle}</CardTitle>
+          <CardDescription>{a.loadingBody}</CardDescription>
           <div className="space-y-2" aria-hidden>
             {[70, 100, 85, 60].map((w) => (
               <div key={w} className="h-3.5 animate-pulse rounded bg-slate-200" style={{ width: `${w}%` }} />
@@ -157,61 +159,62 @@ export default function AdvisorPage() {
       )}
       {status === "error" && (
         <Card role="alert" className="mb-3 border-red-200">
-          <CardTitle className="text-danger">Insights could not be generated</CardTitle>
-          <p className="my-2">{errorText} Nothing was saved.</p>
+          <CardTitle className="text-danger">{a.errorTitle}</CardTitle>
+          <p className="my-2">{errorText} {a.nothingSaved}</p>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={generate}>Try again</Button>
-            <Button variant="outline" onClick={showExample}>Show rule-based example</Button>
+            <Button onClick={generate}>{a.retry}</Button>
+            <Button variant="outline" onClick={showExample}>{a.showRuleBased}</Button>
           </div>
         </Card>
       )}
       {status === "unavailable" && (
         <Card role="status" className="mb-3">
-          <CardTitle>Live AI is not enabled here</CardTitle>
-          <p className="my-2">You can view a rule-based example instead. It is built from fixed rules, not by an AI model.</p>
-          <Button onClick={showExample}>Show example insights</Button>
+          <CardTitle>{a.unavailableTitle}</CardTitle>
+          <p className="my-2">{a.unavailableBody}</p>
+          <Button onClick={showExample}>{a.showExample}</Button>
         </Card>
       )}
 
       {lastInsight && (
         <Card>
           <div className="flex flex-wrap items-center gap-2">
-            <CardTitle>{lastInsight.source === "live-ai" ? "Insights" : "Example insights"}</CardTitle>
+            <CardTitle>{lastInsight.source === "live-ai" ? a.insights : a.exampleInsights}</CardTitle>
             <Badge variant={lastInsight.source === "live-ai" ? "live" : "example"}>
-              {lastInsight.source === "live-ai" ? "Live AI" : "Rule-based example · not AI"}
+              {lastInsight.source === "live-ai" ? t.badges.liveAi : t.badges.ruleBased}
             </Badge>
           </div>
           <CardDescription>
-            Generated {fmtDateTime(lastInsight.createdAt)}
-            {lastInsight.periodFrom && lastInsight.periodTo
-              ? ` · Based on all records, ${fmtDate(lastInsight.periodFrom)} to ${fmtDate(lastInsight.periodTo)}`
-              : ""}
-            {lastInsight.question ? ` · Question: ${PRESET_QUESTIONS[lastInsight.question]}` : ""}
+            {a.generated(fmtDateTime(lastInsight.createdAt, lang))}
+            {lastInsight.periodFrom && lastInsight.periodTo ? a.basedOn(day(lastInsight.periodFrom), day(lastInsight.periodTo)) : ""}
+            {lastInsight.question ? a.question(a.questions[lastInsight.question]) : ""}
           </CardDescription>
           {stale && (
             <p className="mb-3 rounded-lg border border-amber-200 bg-gold-light px-3 py-2 text-sm text-gold-dark">
-              <strong>Out of date.</strong> Records changed after this was generated. Generate again to use the current data.
+              <strong>{a.outOfDate}</strong> {a.outOfDateBody}
+            </p>
+          )}
+          {(lastInsight.lang ?? "en") !== lang && lang === "ms" && (
+            <p className="mb-3 text-[13px] text-muted">
+              {lastInsight.source === "live-ai" ? a.liveAiEnglish : a.madeInOtherLanguage}
             </p>
           )}
           <div className="grid gap-4 md:grid-cols-3">
             {(
               [
-                ["Key findings", lastInsight.findings],
-                ["Recommendations", lastInsight.recommendations],
-                ["Limitations", lastInsight.limitations],
+                ["findings", lastInsight.findings],
+                ["recommendations", lastInsight.recommendations],
+                ["limitations", lastInsight.limitations],
               ] as const
-            ).map(([title, items]) => (
-              <section key={title}>
-                <h3 className="font-display text-base font-bold text-navy">{title}</h3>
+            ).map(([key, items]) => (
+              <section key={key}>
+                <h3 className="font-display text-base font-bold text-navy">{a[key]}</h3>
                 <ul className="mt-1 list-disc space-y-1 pl-5">
                   {items.map((t, i) => (
                     <li key={i}>{t}</li>
                   ))}
                 </ul>
-                {title === "Recommendations" && (
-                  <p className="mt-2 text-[13px] text-muted">
-                    All recommendations need officer review for food safety and security. Nutritionally required portions must not be cut.
-                  </p>
+                {key === "recommendations" && (
+                  <p className="mt-2 text-[13px] text-muted">{a.reviewNote}</p>
                 )}
               </section>
             ))}

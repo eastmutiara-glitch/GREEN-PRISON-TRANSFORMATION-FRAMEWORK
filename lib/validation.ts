@@ -78,6 +78,7 @@ export const savedInsightSchema = insightSchema.extend({
   question: z.enum(["top-category", "vs-baseline", "priorities"]).nullable(),
   periodFrom: z.string().nullable().optional(),
   periodTo: z.string().nullable().optional(),
+  lang: z.enum(["en", "ms"]).optional(),
 });
 
 export const storedStateSchema = z.object({
