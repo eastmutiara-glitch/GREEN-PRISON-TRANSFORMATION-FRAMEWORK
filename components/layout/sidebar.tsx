@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { BarChart3, ClipboardList, LayoutDashboard, Menu, Sparkles, Users, X } from "lucide-react";
 import { signOutAction } from "@/app/sign-in/actions";
+import { DepartmentLogo } from "@/components/layout/department-logo";
 import { can, ROLE_LABEL, type Permission } from "@/lib/auth/roles";
 import { useStaff } from "@/lib/auth/staff-context";
 import { cn } from "@/lib/utils";
@@ -68,9 +69,12 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 
 function Brand() {
   return (
-    <div className="px-5 pb-4">
-      <p className="font-display text-xl font-bold text-white">GREENPRISON AI</p>
-      <p className="text-[13px] text-slate-300">Jabatan Penjara Malaysia · Pilot MVP</p>
+    <div className="flex items-center gap-3 px-5 pb-4">
+      <DepartmentLogo size={52} />
+      <div>
+        <p className="font-display text-xl font-bold leading-tight text-white">GREENPRISON AI</p>
+        <p className="text-[13px] leading-snug text-slate-300">Jabatan Penjara Malaysia · Pilot MVP</p>
+      </div>
     </div>
   );
 }
@@ -89,7 +93,10 @@ export function Sidebar() {
         </p>
       </aside>
       <div className="flex items-center justify-between bg-navy px-4 py-3 text-white md:hidden">
-        <p className="font-display text-lg font-bold">GREENPRISON AI</p>
+        <p className="flex items-center gap-2 font-display text-lg font-bold">
+          <DepartmentLogo size={32} className="p-0.5" />
+          GREENPRISON AI
+        </p>
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}

@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { authConfigured } from "@/lib/auth/server";
 import { getSignedIn } from "@/lib/auth/staff";
+import { DepartmentLogo } from "@/components/layout/department-logo";
 import { SignInForm } from "./sign-in-form";
 
 export const metadata: Metadata = { title: "Sign in · GREENPRISON AI" };
@@ -25,6 +26,9 @@ export default function SignInPage() {
   return (
     <main id="main" className="grid min-h-dvh place-items-center bg-navy px-4 py-10">
       <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-lg">
+        <div className="mb-3 flex justify-center">
+          <DepartmentLogo size={96} />
+        </div>
         <p className="font-display text-2xl font-bold text-navy">GREENPRISON AI</p>
         <p className="mb-5 text-sm text-muted">Jabatan Penjara Malaysia · Pilot MVP · Staff sign-in</p>
         <Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>
