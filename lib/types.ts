@@ -46,12 +46,6 @@ export interface SavedInsight extends Insight {
   lang?: "en" | "ms";
 }
 
-export interface StoredState {
-  schemaVersion: 1;
-  records: DailyRecord[];
-  lastInsight: SavedInsight | null;
-}
-
 export type FoodCategory = "vegetablePrepKg" | "fishPrepKg" | "riceKg" | "leftoverVegKg";
 
 export interface DateRange {

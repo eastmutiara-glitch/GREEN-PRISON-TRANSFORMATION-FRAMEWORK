@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { BACKUP_KEY, loadState, saveState, STORAGE_KEY, type KeyValueStore } from "@/lib/storage";
+import demo from "@/data/demo.json";
 import { fingerprint } from "@/lib/fingerprint";
+import { INSIGHT_KEY, LEGACY_KEY, loadInsight, saveInsight, type KeyValueStore } from "@/lib/storage";
+import type { DailyRecord, SavedInsight } from "@/lib/types";
 
 function fakeStore(initial: Record<string, string> = {}, failWrites = false): KeyValueStore & { data: Record<string, string> } {
   const data = { ...initial };
@@ -14,48 +16,47 @@ function fakeStore(initial: Record<string, string> = {}, failWrites = false): Ke
   };
 }
 
-describe("storage", () => {
-  it("seeds demo data on first visit", () => {
+const insight: SavedInsight = {
+  source: "rule-based-example",
+  createdAt: "2026-12-04T10:00:00.000Z",
+  dataFingerprint: "abc",
+  question: null,
+  findings: ["f"],
+  recommendations: ["r"],
+  limitations: ["l"],
+};
+
+describe("insight storage (records live in the database since ticket 16)", () => {
+  it("starts empty", () => {
+    expect(loadInsight(fakeStore())).toEqual({ insight: null, notice: null });
+  });
+  it("round-trips the latest insight", () => {
     const s = fakeStore();
-    const { state, notice } = loadState(s);
-    expect(state.records).toHaveLength(28);
-    expect(notice).toBeNull();
-    expect(s.data[STORAGE_KEY]).toBeDefined();
+    expect(saveInsight(s, insight)).toBe(true);
+    expect(loadInsight(s).insight).toEqual(insight);
+    saveInsight(s, null);
+    expect(loadInsight(s).insight).toBeNull();
   });
-  it("round-trips saved state", () => {
-    const s = fakeStore();
-    const { state } = loadState(s);
-    saveState(s, { ...state, records: state.records.slice(0, 3) });
-    expect(loadState(s).state.records).toHaveLength(3);
+  it("picks up the insight saved by v1 alongside browser records", () => {
+    const s = fakeStore({ [LEGACY_KEY]: JSON.stringify({ schemaVersion: 1, records: [], lastInsight: insight }) });
+    expect(loadInsight(s).insight).toEqual(insight);
   });
-  it("recovers from corrupt JSON and keeps a backup", () => {
-    const s = fakeStore({ [STORAGE_KEY]: "{not json" });
-    const { state, notice } = loadState(s);
-    expect(notice).toBe("replaced-invalid");
-    expect(state.records).toHaveLength(28);
-    expect(s.data[BACKUP_KEY]).toBe("{not json");
+  it("ignores unreadable or invalid saved data", () => {
+    expect(loadInsight(fakeStore({ [INSIGHT_KEY]: "{not json" })).insight).toBeNull();
+    expect(loadInsight(fakeStore({ [INSIGHT_KEY]: JSON.stringify({ source: "x" }) })).insight).toBeNull();
   });
-  it("recovers from a wrong schema version", () => {
-    const s = fakeStore({ [STORAGE_KEY]: JSON.stringify({ schemaVersion: 99, records: [] }) });
-    expect(loadState(s).notice).toBe("replaced-invalid");
-  });
-  it("treats two records on one date as invalid saved data", () => {
-    const first = loadState(fakeStore()).state;
-    const dup = { ...first, records: [...first.records, { ...first.records[0], id: "copy" }] };
-    expect(loadState(fakeStore({ [STORAGE_KEY]: JSON.stringify(dup) })).notice).toBe("replaced-invalid");
-  });
-  it("works in memory when storage is unavailable", () => {
-    expect(loadState(null).notice).toBe("storage-unavailable");
-    expect(loadState(fakeStore({}, true)).notice).toBe("storage-unavailable");
+  it("reports when the browser cannot save", () => {
+    expect(loadInsight(null).notice).toBe("storage-unavailable");
+    expect(saveInsight(fakeStore({}, true), insight)).toBe(false);
   });
 });
 
 describe("fingerprint", () => {
   it("changes when data changes and ignores order", () => {
-    const { state } = loadState(fakeStore());
-    const a = fingerprint(state.records);
-    expect(fingerprint([...state.records].reverse())).toBe(a);
-    const edited = state.records.map((r, i) => (i === 0 ? { ...r, riceKg: r.riceKg + 1 } : r));
+    const records = demo.records as DailyRecord[];
+    const a = fingerprint(records);
+    expect(fingerprint([...records].reverse())).toBe(a);
+    const edited = records.map((r, i) => (i === 0 ? { ...r, riceKg: r.riceKg + 1 } : r));
     expect(fingerprint(edited)).not.toBe(a);
   });
 });

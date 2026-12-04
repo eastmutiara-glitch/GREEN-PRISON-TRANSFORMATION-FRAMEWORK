@@ -10,7 +10,21 @@ import { requirePage } from "@/lib/auth/staff";
 import { LanguageProvider } from "@/lib/i18n/client";
 import { getLang } from "@/lib/i18n/server";
 import { StaffProvider } from "@/lib/auth/staff-context";
+import { getDb } from "@/db/client";
+import { listRecords } from "@/lib/records-db";
 import { StoreProvider } from "@/lib/store";
+import type { DailyRecord } from "@/lib/types";
+
+/** The shared records, or null if the database cannot be read (the page then says so). */
+async function loadRecords(): Promise<DailyRecord[] | null> {
+  try {
+    return await listRecords(getDb());
+  } catch (e) {
+    const o = (e ?? {}) as { name?: string; code?: string };
+    console.error("[records load]", { name: o.name, code: o.code });
+    return null;
+  }
+}
 
 async function StaffShell({ children }: { children: React.ReactNode }) {
   const [staff, lang] = await Promise.all([requirePage("viewDashboard"), getLang()]);
@@ -26,7 +40,7 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
   return (
     <LanguageProvider initial={lang}>
     <StaffProvider staff={{ name: staff.name, email: staff.email, role: staff.role }}>
-      <StoreProvider>
+      <StoreProvider initialRecords={await loadRecords()}>
         <div className="min-h-dvh md:flex">
           <Sidebar />
           <main id="main" className="min-w-0 flex-1 px-4 py-5 md:px-7">

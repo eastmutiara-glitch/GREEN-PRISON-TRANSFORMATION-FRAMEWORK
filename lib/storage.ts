@@ -1,57 +1,45 @@
-import demo from "@/data/demo.json";
-import { storedStateSchema } from "./validation";
-import type { DailyRecord, StoredState } from "./types";
+// Browser storage. Since ticket 16 the daily records live in the shared database; the browser keeps
+// only the latest insight, until ticket 17 moves that to the database too.
+import { savedInsightSchema } from "./validation";
+import type { SavedInsight } from "./types";
 
-export const STORAGE_KEY = "gp.records.v1";
-export const BACKUP_KEY = "gp.records.backup";
+export const INSIGHT_KEY = "gp.insight.v1";
+/** Where v1 kept records and the insight together. Only the insight is read from it, once. */
+export const LEGACY_KEY = "gp.records.v1";
 
-export type LoadNotice = "replaced-invalid" | "storage-unavailable" | null;
-
-export function demoState(): StoredState {
-  return { schemaVersion: 1, records: demo.records as DailyRecord[], lastInsight: null };
-}
+export type LoadNotice = "storage-unavailable" | null;
 
 /** Minimal Storage interface so tests can pass a fake. */
 export type KeyValueStore = Pick<Storage, "getItem" | "setItem">;
 
-/**
- * Read saved state. First visit: seed with demo data.
- * Unreadable or invalid data: back it up, load demo data, report a notice.
- */
-export function loadState(store: KeyValueStore | null): { state: StoredState; notice: LoadNotice } {
-  if (!store) return { state: demoState(), notice: "storage-unavailable" };
-  let raw: string | null;
+function parseInsight(raw: string | null, pick: (v: unknown) => unknown = (v) => v): SavedInsight | null {
+  if (raw === null) return null;
   try {
-    raw = store.getItem(STORAGE_KEY);
+    const parsed = savedInsightSchema.safeParse(pick(JSON.parse(raw)));
+    return parsed.success ? (parsed.data as SavedInsight) : null;
   } catch {
-    return { state: demoState(), notice: "storage-unavailable" };
+    return null;
   }
-  if (raw === null) {
-    const state = demoState();
-    const saved = saveState(store, state);
-    return { state, notice: saved ? null : "storage-unavailable" };
-  }
+}
+
+/** The latest insight saved in this browser, or null. Invalid saved data is ignored. */
+export function loadInsight(store: KeyValueStore | null): { insight: SavedInsight | null; notice: LoadNotice } {
+  if (!store) return { insight: null, notice: "storage-unavailable" };
   try {
-    const parsed = storedStateSchema.safeParse(JSON.parse(raw));
-    if (parsed.success) return { state: parsed.data as StoredState, notice: null };
+    const own = store.getItem(INSIGHT_KEY);
+    if (own !== null) return { insight: parseInsight(own), notice: null };
+    const legacy = parseInsight(store.getItem(LEGACY_KEY), (v) => (v as { lastInsight?: unknown })?.lastInsight);
+    return { insight: legacy, notice: null };
   } catch {
-    // fall through to recovery
+    return { insight: null, notice: "storage-unavailable" };
   }
-  try {
-    store.setItem(BACKUP_KEY, raw);
-  } catch {
-    // backup is best effort
-  }
-  const state = demoState();
-  saveState(store, state);
-  return { state, notice: "replaced-invalid" };
 }
 
 /** Returns false if the browser refused to save (private mode, storage full). */
-export function saveState(store: KeyValueStore | null, state: StoredState): boolean {
+export function saveInsight(store: KeyValueStore | null, insight: SavedInsight | null): boolean {
   if (!store) return false;
   try {
-    store.setItem(STORAGE_KEY, JSON.stringify(state));
+    store.setItem(INSIGHT_KEY, JSON.stringify(insight));
     return true;
   } catch {
     return false;

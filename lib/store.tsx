@@ -1,88 +1,116 @@
 "use client";
-
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { browserStore, demoState, loadState, saveState, type LoadNotice } from "./storage";
+// Records come from the shared database (ticket 16): the staff layout loads them on the server and
+// every change goes through a server action that checks the role, saves, and returns the current
+// list. The latest insight still lives in this browser until ticket 17.
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import {
+  addRecordAction,
+  deleteRecordAction,
+  listRecordsAction,
+  resetDemoAction,
+  updateRecordAction,
+  type RecordsResult,
+} from "@/app/(staff)/data-entry/actions";
+import { browserStore, loadInsight, saveInsight, type LoadNotice } from "./storage";
 import type { RecordInput } from "./validation";
-import type { DailyRecord, SavedInsight, StoredState } from "./types";
+import type { DailyRecord, SavedInsight } from "./types";
+
+export type Notice = LoadNotice | "load-failed";
+export type ChangeResult = Exclude<RecordsResult, { ok: true }> | { ok: true };
 
 interface StoreValue {
-  /** false until the browser copy has been read (avoids hydration mismatch). */
+  /** Always true: records arrive with the page. Kept so pages can show a loading state later. */
   ready: boolean;
   records: DailyRecord[];
   lastInsight: SavedInsight | null;
-  notice: LoadNotice;
+  notice: Notice;
   saveFailed: boolean;
-  addRecord: (input: RecordInput) => void;
-  updateRecord: (id: string, input: RecordInput) => void;
-  deleteRecord: (id: string) => void;
-  resetToDemo: () => void;
+  addRecord: (input: RecordInput) => Promise<ChangeResult>;
+  /** `version` is the record's updatedAt when the editor opened it. */
+  updateRecord: (id: string, version: string, input: RecordInput) => Promise<ChangeResult>;
+  deleteRecord: (id: string) => Promise<ChangeResult>;
+  resetToDemo: () => Promise<ChangeResult>;
   setInsight: (insight: SavedInsight) => void;
   dismissNotice: () => void;
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
 
-function newId(): string {
-  return typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : `r-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+/** Server actions can also fail at the network level (offline, deploy in progress). */
+async function call(action: () => Promise<RecordsResult>): Promise<RecordsResult> {
+  try {
+    return await action();
+  } catch {
+    return { ok: false, error: "server" };
+  }
 }
 
-export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<StoredState>(demoState);
-  const [ready, setReady] = useState(false);
-  const [notice, setNotice] = useState<LoadNotice>(null);
+export function StoreProvider({
+  initialRecords,
+  children,
+}: {
+  /** null when the database could not be read. */
+  initialRecords: DailyRecord[] | null;
+  children: React.ReactNode;
+}) {
+  const [records, setRecords] = useState<DailyRecord[]>(initialRecords ?? []);
+  const [notice, setNotice] = useState<Notice>(initialRecords === null ? "load-failed" : null);
+  const [lastInsight, setLastInsight] = useState<SavedInsight | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
 
   useEffect(() => {
-    const loaded = loadState(browserStore());
-    // Reading browser storage must happen after mount, so the server and
-    // first client render match. This one-off sync is intentional.
+    const loaded = loadInsight(browserStore());
+    // Reading browser storage must happen after mount, so the server and first client render match.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setState(loaded.state);
-    setNotice(loaded.notice);
-    setReady(true);
+    setLastInsight(loaded.insight);
+    if (loaded.notice) setNotice((n) => n ?? loaded.notice);
   }, []);
 
-  const dirty = useRef(false);
-  const commit = useCallback((next: (s: StoredState) => StoredState) => {
-    dirty.current = true;
-    setState(next);
-  }, []);
-
-  // Save after each change (not inside the state updater, which must stay pure).
+  // Other staff may change records: reload the shared list when this tab becomes visible again.
   useEffect(() => {
-    if (!dirty.current) return;
-    dirty.current = false;
-    const ok = saveState(browserStore(), state);
-    setSaveFailed(!ok);
-  }, [state]);
+    const onVisible = async () => {
+      if (document.visibilityState !== "visible") return;
+      const r = await call(listRecordsAction);
+      if (r.ok) {
+        setRecords(r.records);
+        setNotice((n) => (n === "load-failed" ? null : n));
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+
+  const apply = useCallback(async (action: () => Promise<RecordsResult>): Promise<ChangeResult> => {
+    const r = await call(action);
+    if (r.records) setRecords(r.records);
+    return r.ok ? { ok: true } : r;
+  }, []);
 
   const value = useMemo<StoreValue>(
     () => ({
-      ready,
-      records: state.records,
-      lastInsight: state.lastInsight,
+      ready: true,
+      records,
+      lastInsight,
       notice,
       saveFailed,
-      addRecord: (input) =>
-        commit((s) => ({
-          ...s,
-          records: [...s.records, { ...input, id: newId(), isDemo: false, updatedAt: new Date().toISOString() }],
-        })),
-      updateRecord: (id, input) =>
-        commit((s) => ({
-          ...s,
-          records: s.records.map((r) =>
-            r.id === id ? { ...input, id, isDemo: false, updatedAt: new Date().toISOString() } : r,
-          ),
-        })),
-      deleteRecord: (id) => commit((s) => ({ ...s, records: s.records.filter((r) => r.id !== id) })),
-      resetToDemo: () => commit(() => demoState()),
-      setInsight: (insight) => commit((s) => ({ ...s, lastInsight: insight })),
+      addRecord: (input) => apply(() => addRecordAction(input)),
+      updateRecord: (id, version, input) => apply(() => updateRecordAction(id, version, input)),
+      deleteRecord: (id) => apply(() => deleteRecordAction(id)),
+      resetToDemo: async () => {
+        const r = await apply(resetDemoAction);
+        if (r.ok) {
+          setLastInsight(null);
+          setSaveFailed(!saveInsight(browserStore(), null));
+        }
+        return r;
+      },
+      setInsight: (insight) => {
+        setLastInsight(insight);
+        setSaveFailed(!saveInsight(browserStore(), insight));
+      },
       dismissNotice: () => setNotice(null),
     }),
-    [ready, state, notice, saveFailed, commit],
+    [records, lastInsight, notice, saveFailed, apply],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

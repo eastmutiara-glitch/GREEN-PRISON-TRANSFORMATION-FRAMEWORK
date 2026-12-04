@@ -18,11 +18,19 @@ const PAGE = 10;
 export function RecordTable({ onEdit }: { onEdit: (r: DailyRecord) => void }) {
   const { records, deleteRecord, resetToDemo } = useStore();
   const [shown, setShown] = useState(PAGE);
+  const [problem, setProblem] = useState<string | null>(null);
   const { t, lang } = useI18n();
   const rt = t.records;
   const day = (iso: string) => fmtDate(iso, true, lang);
-  // Reset is admin-only (ARCHITECTURE.md 15.2). Records are still in this browser until ticket 16.
+  // Reset is admin-only (ARCHITECTURE.md 15.2); the server checks the role again.
   const canReset = can(useStaff()?.role, "resetDemoData");
+  const demoCount = records.filter((r) => r.isDemo).length;
+  const run = async (action: () => Promise<{ ok: boolean; error?: string }>, failText: string) => {
+    setProblem(null);
+    const r = await action();
+    // "not-found": someone else already deleted it; the refreshed list simply no longer shows it.
+    if (!r.ok && r.error !== "not-found") setProblem(r.error === "signed-out" ? t.admin.sessionEnded : failText);
+  };
   const sorted = [...records].sort((a, b) => b.date.localeCompare(a.date));
   const v = (n: number | null) => (n === null ? "—" : fmtNum(n));
 
@@ -37,12 +45,17 @@ export function RecordTable({ onEdit }: { onEdit: (r: DailyRecord) => void }) {
           <ConfirmDialog
             trigger={<Button variant="outline">{rt.reset}</Button>}
             title={rt.resetTitle}
-            description={rt.resetBody(records.length)}
+            description={rt.resetBody(demoCount)}
             confirmLabel={rt.resetConfirm}
-            onConfirm={resetToDemo}
+            onConfirm={() => run(resetToDemo, rt.resetFailed)}
           />
         )}
       </div>
+      {problem && (
+        <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-danger">
+          {problem}
+        </p>
+      )}
       {sorted.length === 0 ? (
         <p className="py-8 text-center text-muted">{canReset ? rt.emptyWithReset : rt.empty}</p>
       ) : (
@@ -86,7 +99,7 @@ export function RecordTable({ onEdit }: { onEdit: (r: DailyRecord) => void }) {
                       title={rt.deleteTitle(day(r.date))}
                       description={rt.deleteBody(fmtNum(totalFoodWasteKg(r)), fmtNum(divertedKg(r)))}
                       confirmLabel={rt.deleteConfirm}
-                      onConfirm={() => deleteRecord(r.id)}
+                      onConfirm={() => run(() => deleteRecord(r.id), rt.deleteFailed)}
                     />
                   </td>
                 </tr>

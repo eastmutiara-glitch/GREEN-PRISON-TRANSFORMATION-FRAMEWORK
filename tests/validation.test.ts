@@ -1,7 +1,8 @@
+import { z } from "zod";
 import { describe, expect, it } from "vitest";
 import { validateRecord } from "@/lib/validation";
 import demo from "@/data/demo.json";
-import { storedStateSchema } from "@/lib/validation";
+import { dailyRecordSchema } from "@/lib/validation";
 
 const good = {
   date: "2026-11-29",
@@ -48,8 +49,7 @@ describe("record validation", () => {
 
 describe("demo dataset", () => {
   it("is valid, 28 days, all marked demo", () => {
-    const parsed = storedStateSchema.safeParse({ schemaVersion: 1, records: demo.records, lastInsight: null });
-    expect(parsed.success).toBe(true);
+    expect(z.array(dailyRecordSchema).safeParse(demo.records).success).toBe(true);
     expect(demo.records).toHaveLength(28);
     expect(demo.records.every((r) => r.isDemo)).toBe(true);
     expect(new Set(demo.records.map((r) => r.date)).size).toBe(28);
