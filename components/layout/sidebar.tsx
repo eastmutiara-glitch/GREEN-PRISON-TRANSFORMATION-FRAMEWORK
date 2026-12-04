@@ -70,7 +70,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 function Brand() {
   return (
     <div className="flex items-center gap-3 px-5 pb-4">
-      <DepartmentLogo size={52} />
+      <DepartmentLogo size={52} decorative priority />
       <div>
         <p className="font-display text-xl font-bold leading-tight text-white">GREENPRISON AI</p>
         <p className="text-[13px] leading-snug text-slate-300">Jabatan Penjara Malaysia · Pilot MVP</p>

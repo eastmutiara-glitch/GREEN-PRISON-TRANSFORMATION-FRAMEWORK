@@ -271,7 +271,7 @@ Visual style comes from the mockup: navy sidebar, emerald and gold accents, whit
 
 | Page | Contents |
 | --- | --- |
-| **Every page** | Sidebar with 4 links; header "Penjara Kajang · Pilot"; permanent banner **"MVP · Simulated / demonstration data · Not actual Kajang results"** |
+| **Every page** | Sidebar with Jabatan Penjara Malaysia crest and links by role; header "Jabatan Penjara Malaysia · Pilot MVP"; permanent banner **"MVP · Simulated / demonstration data · Not actual Kajang results"** |
 | **Dashboard** | Date range filter (last 7 / 14 / 28 days / all / custom). 5 KPI cards, each with a "how calculated" tooltip and a state: value, **N/A**, **No data** or **Estimate**. Daily food-waste line vs the 760 kg baseline line. Category breakdown (stacked bars plus totals). Prevention vs baseline shown separately. Latest-insight panel: current, **stale**, or "Generate insights". |
 | **Data Entry** | Form (section 5 rules, messages beside each field). Table of records with edit and delete (confirmation). "Reset to sample data" (confirmation). Demo rows marked with a "Demo" tag. |
 | **AI Advisor** | "Generate insights" button and the 3 preset questions. States: idle, loading, result, error, unavailable, stale. Source badge: **Live AI** or **Example (rule-based, not AI)**. |
