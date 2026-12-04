@@ -137,7 +137,6 @@ export const en = {
     retry: "Try again",
   },
   storeNotices: {
-    notSaving: "This browser is not saving the latest insight. It will be lost when you close the page.",
     loadFailed: "Records could not be loaded from the database. Reload the page to try again.",
     dismiss: "Dismiss",
   },
@@ -268,7 +267,7 @@ export const en = {
     reset: "Reset to sample data",
     resetTitle: "Reset to sample data?",
     resetBody: (n: number) =>
-      `The ${n} demonstration record${s(n)} will be replaced with the original 28-day demonstration dataset, for every staff member. Records entered by staff are kept. The latest AI insight in this browser will be cleared.`,
+      `The ${n} demonstration record${s(n)} will be replaced with the original 28-day demonstration dataset, for every staff member. Records entered by staff are kept.`,
     resetConfirm: "Reset data",
     emptyWithReset: "No records yet. Add one with the form, or reset to sample data.",
     empty: "No records yet. Add one with the form.",
@@ -586,7 +585,6 @@ export const ms: Messages = {
     retry: "Cuba lagi",
   },
   storeNotices: {
-    notSaving: "Pelayar ini tidak menyimpan dapatan terkini. Ia akan hilang apabila anda menutup halaman.",
     loadFailed: "Rekod tidak dapat dimuatkan daripada pangkalan data. Muat semula halaman untuk mencuba lagi.",
     dismiss: "Tutup",
   },
@@ -720,7 +718,7 @@ export const ms: Messages = {
     reset: "Set semula kepada data sampel",
     resetTitle: "Set semula kepada data sampel?",
     resetBody: (n) =>
-      `${n} rekod demonstrasi akan digantikan dengan set data demonstrasi asal 28 hari, untuk semua kakitangan. Rekod yang dimasukkan oleh kakitangan dikekalkan. Dapatan AI terkini dalam pelayar ini akan dikosongkan.`,
+      `${n} rekod demonstrasi akan digantikan dengan set data demonstrasi asal 28 hari, untuk semua kakitangan. Rekod yang dimasukkan oleh kakitangan dikekalkan.`,
     resetConfirm: "Set semula data",
     emptyWithReset: "Belum ada rekod. Tambah rekod menggunakan borang, atau set semula kepada data sampel.",
     empty: "Belum ada rekod. Tambah rekod menggunakan borang.",

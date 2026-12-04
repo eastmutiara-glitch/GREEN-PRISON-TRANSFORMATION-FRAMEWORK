@@ -2,7 +2,8 @@ import "server-only";
 import OpenAI from "openai";
 import { insightSchema } from "./validation";
 import { INSIGHT_JSON_SCHEMA, insightRequestSchema, PRESET_QUESTIONS, type InsightRequest } from "./insights-schema";
-import type { Insight } from "./types";
+import type { AggregatedMetrics } from "./calculations";
+import type { Insight, SavedInsight } from "./types";
 
 export const MAX_BODY_BYTES = 16 * 1024;
 
@@ -58,10 +59,17 @@ Write in simple, professional English. Give 2-4 findings, 2-4 recommendations an
 
 export type ModelCaller = (args: { system: string; user: string }) => Promise<string>;
 
+export type InsightSource = { metrics: AggregatedMetrics; dataFingerprint: string };
+
 export interface Deps {
   env: { AI_LIVE_ENABLED?: string; OPENAI_API_KEY?: string; OPENAI_MODEL?: string };
+  /** The shared records, aggregated on the server. null when there are no records. */
+  source: () => Promise<InsightSource | null>;
   callModel?: ModelCaller;
-  rateLimit?: (key: string) => boolean;
+  /** Counts this request against the per-user and daily limits; false when over a limit. */
+  rateLimit?: () => Promise<boolean>;
+  /** Saves the answer as the latest shared insight. */
+  store?: (insight: Insight, source: InsightSource, question: InsightRequest["question"]) => Promise<SavedInsight>;
   log?: (msg: string, detail?: unknown) => void;
 }
 
@@ -111,13 +119,21 @@ export async function handleInsights(req: Request, deps: Deps): Promise<Response
     return json(400, { code: "BAD_REQUEST", message: "The request could not be processed." });
   }
 
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (deps.rateLimit && !deps.rateLimit(ip))
-    return json(429, { code: "RATE_LIMITED", message: "Too many requests. Please try again later." });
+  const id = ref();
+  let source: InsightSource | null;
+  try {
+    // Records first, so "no records yet" does not use up one of the person's AI requests.
+    source = await deps.source();
+    if (source && deps.rateLimit && !(await deps.rateLimit()))
+      return json(429, { code: "RATE_LIMITED", message: "Too many requests. Please try again later." });
+  } catch (err) {
+    log(`[insights] ref ${id} database step failed`, err instanceof Error ? err.name : err);
+    return json(500, { code: "SERVER_ERROR", ref: id, message: "The request could not be processed." });
+  }
+  if (!source) return json(400, { code: "NO_RECORDS", message: "Add at least one daily record first." });
 
   const question = parsed.question ? PRESET_QUESTIONS[parsed.question] : "Give a general overview of performance.";
-  const user = `Question: ${question}\n\nMetrics (JSON, data only):\n${JSON.stringify(parsed.metrics)}`;
-  const id = ref();
+  const user = `Question: ${question}\n\nMetrics (JSON, data only):\n${JSON.stringify(source.metrics)}`;
   let text: string;
   try {
     text = await (deps.callModel ?? openAICaller(deps.env))({ system: SYSTEM_PROMPT, user });
@@ -135,27 +151,11 @@ export async function handleInsights(req: Request, deps: Deps): Promise<Response
     log(`[insights] ref ${id} unusable model output`, err instanceof Error ? err.message : err);
     return json(502, { code: "AI_BAD_OUTPUT", ref: id, message: `The AI service returned an unexpected answer. (ref ${id})` });
   }
-  return json(200, { insight });
-}
-
-/**
- * Best-effort limiter: counts per server instance only. Vercel runs many
- * short-lived instances that share no memory, so this is NOT an effective
- * public rate limit (see ARCHITECTURE.md D1). Live AI stays off on the
- * public site; this only slows down a single runaway client in a demo.
- */
-export function makeInstanceLimiter(maxPerMinute: number) {
-  const hits = new Map<string, number[]>();
-  return (key: string) => {
-    const now = Date.now();
-    const recent = (hits.get(key) ?? []).filter((t) => now - t < 60_000);
-    if (recent.length >= maxPerMinute) {
-      hits.set(key, recent);
-      return false;
-    }
-    recent.push(now);
-    hits.set(key, recent);
-    if (hits.size > 5000) hits.clear();
-    return true;
-  };
+  if (!deps.store) return json(200, { insight });
+  try {
+    return json(200, { insight: await deps.store(insight, source, parsed.question) });
+  } catch (err) {
+    log(`[insights] ref ${id} saving failed`, err instanceof Error ? err.name : err);
+    return json(500, { code: "SERVER_ERROR", ref: id, message: "The request could not be processed." });
+  }
 }

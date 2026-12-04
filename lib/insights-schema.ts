@@ -1,36 +1,11 @@
 import { z } from "zod";
 
-const n = z.number().refine(Number.isFinite, "must be finite").min(-1e9).max(1e9);
-const nn = n.nullable();
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-
-/** The only shape the AI route accepts: aggregated figures, no daily rows, no free text. */
-export const metricsSchema = z
-  .object({
-    periodFrom: date,
-    periodTo: date,
-    recordCount: z.number().int().min(1).max(5000),
-    totalFoodWasteKg: n,
-    categoryTotalsKg: z.object({ vegetablePrepKg: n, fishPrepKg: n, riceKg: n, leftoverVegKg: n }).strict(),
-    averageDailyWasteKg: n,
-    baselineDailyKg: n,
-    preventionVsBaselineKgPerDay: n,
-    wasteDivertedKg: n,
-    recoveryRatePct: nn,
-    netCostSavingsRm: nn,
-    emissionsAvoidedT: n,
-    emissionsFactor: n,
-    inmatesTrained: nn,
-    firstWeekAvgDailyKg: n,
-    lastWeekAvgDailyKg: n,
-  })
-  .strict();
-
+/**
+ * The only shape the AI route accepts: one preset question (or none). Since ticket 17 the figures
+ * are aggregated on the server from the shared records, so the browser sends no numbers at all.
+ */
 export const insightRequestSchema = z
-  .object({
-    question: z.enum(["top-category", "vs-baseline", "priorities"]).nullable(),
-    metrics: metricsSchema,
-  })
+  .object({ question: z.enum(["top-category", "vs-baseline", "priorities"]).nullable() })
   .strict();
 
 export type InsightRequest = z.infer<typeof insightRequestSchema>;

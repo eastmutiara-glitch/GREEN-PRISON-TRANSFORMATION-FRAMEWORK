@@ -79,6 +79,8 @@ export const insights = pgTable(
     dataFingerprint: text("data_fingerprint").notNull(),
     periodFrom: date("period_from", { mode: "string" }),
     periodTo: date("period_to", { mode: "string" }),
+    /** Language the text is written in (ticket 20). null for rows made before ticket 17. */
+    lang: text("lang", { enum: ["en", "ms"] }),
     createdBy: text("created_by"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -88,6 +90,7 @@ export const insights = pgTable(
       "insights_question_valid",
       sql`${t.question} IS NULL OR ${t.question} IN ('top-category', 'vs-baseline', 'priorities')`,
     ),
+    check("insights_lang_valid", sql`${t.lang} IS NULL OR ${t.lang} IN ('en', 'ms')`),
     check(
       "insights_text_arrays",
       sql`jsonb_typeof(${t.findings}) = 'array' AND jsonb_typeof(${t.recommendations}) = 'array' AND jsonb_typeof(${t.limitations}) = 'array'`,
@@ -104,7 +107,10 @@ export const aiRequests = pgTable(
     userId: text("user_id").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("ai_requests_user_created_idx").on(t.userId, t.createdAt)],
+  (t) => [
+    index("ai_requests_user_created_idx").on(t.userId, t.createdAt),
+    index("ai_requests_created_idx").on(t.createdAt),
+  ],
 );
 
 export type DailyRecordRow = typeof dailyRecords.$inferSelect;
