@@ -13,6 +13,7 @@ export default function DataEntryPage() {
   const { ready } = useStore();
   const { t } = useI18n();
   const [editing, setEditing] = useState<DailyRecord | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   return (
     <>
       <PageHeader title={t.dataEntry.title} description={t.dataEntry.description} />
@@ -23,10 +24,15 @@ export default function DataEntryPage() {
           <RecordForm
             key={editing?.id ?? "new"}
             editing={editing}
-            onDone={() => setEditing(null)}
+            initialSaved={editing ? null : notice}
+            onDone={(message) => {
+              setNotice(message ?? null);
+              setEditing(null);
+            }}
           />
           <RecordTable
             onEdit={(r) => {
+              setNotice(null);
               setEditing(r);
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}

@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import { fmtDate, fmtNum, todayLocal } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/client";
-import { translateKnown } from "@/lib/i18n/messages";
+import type { Lang } from "@/lib/i18n/config";
+import { messages, translateKnown } from "@/lib/i18n/messages";
 import { useStore } from "@/lib/store";
 import type { DailyRecord } from "@/lib/types";
 import { validateRecord, type FieldErrors, type RecordInput } from "@/lib/validation";
@@ -30,6 +31,13 @@ export function toFormValues(r: DailyRecord): FormValues {
     recyclablesKg: s(r.recyclablesKg), avoidedExpenditureRm: s(r.avoidedExpenditureRm),
     interventionCostRm: s(r.interventionCostRm), newlyTrainedInmates: s(r.newlyTrainedInmates),
   };
+}
+
+/** Confirmation shown in the form's status region after a successful save. */
+export function savedMessage(date: string, edited: boolean, lang: Lang = "en"): string {
+  const d = messages(lang).dataEntry;
+  const day = fmtDate(date, true, lang);
+  return edited ? d.savedEdited(day) : d.saved(day);
 }
 
 /** Blank required fields become NaN (rejected); blank optional fields become null. */
@@ -70,11 +78,26 @@ function Field({
   );
 }
 
-export function RecordForm({ editing, onDone }: { editing: DailyRecord | null; onDone: () => void }) {
+export function RecordForm({
+  editing, onDone, initialSaved = null,
+}: {
+  editing: DailyRecord | null;
+  /** Called when editing ends; carries the confirmation message after a successful save. */
+  onDone: (savedMessage?: string) => void;
+  /** A confirmation to show on mount, e.g. after the edit form is swapped back for the add form. */
+  initialSaved?: string | null;
+}) {
   const { records, addRecord, updateRecord } = useStore();
   const [values, setValues] = useState<FormValues>(() => (editing ? toFormValues(editing) : { ...EMPTY, date: todayLocal() }));
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [saved, setSaved] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string | null>(initialSaved);
+  const savedRef = useRef<HTMLParagraphElement>(null);
+
+  // After an edit is saved the form remounts and the focused "Save changes" button is gone.
+  // Move focus to the confirmation so keyboard and screen-reader users keep their place and hear it.
+  useEffect(() => {
+    if (initialSaved) savedRef.current?.focus();
+  }, [initialSaved]);
   const { t, lang } = useI18n();
   const f = t.dataEntry;
   const err = (k: keyof RecordInput) => (errors[k] ? translateKnown(errors[k], lang) : undefined);
@@ -100,9 +123,12 @@ export function RecordForm({ editing, onDone }: { editing: DailyRecord | null; o
     if (editing) updateRecord(editing.id, result.value);
     else addRecord(result.value);
     setErrors({});
-    setSaved(f.saved(fmtDate(result.value.date, true, lang)));
-    if (editing) onDone();
-    else setValues({ ...EMPTY, date: "" });
+    // Editing remounts the form as the add form, so the parent carries the message across.
+    if (editing) onDone(savedMessage(result.value.date, true, lang));
+    else {
+      setSaved(savedMessage(result.value.date, false, lang));
+      setValues({ ...EMPTY, date: "" });
+    }
   }
 
   const errorCount = Object.keys(errors).length;
@@ -117,7 +143,7 @@ export function RecordForm({ editing, onDone }: { editing: DailyRecord | null; o
         </p>
       )}
       {saved && (
-        <p role="status" className="mb-3 rounded-lg border border-emerald-200 bg-emerald-light px-3 py-2 text-sm text-emerald-dark">
+        <p ref={savedRef} tabIndex={-1} role="status" className="mb-3 rounded-lg border border-emerald-200 bg-emerald-light px-3 py-2 text-sm text-emerald-dark">
           {saved}
         </p>
       )}
@@ -159,7 +185,7 @@ export function RecordForm({ editing, onDone }: { editing: DailyRecord | null; o
         <div className="flex flex-wrap gap-2">
           <Button type="submit">{editing ? f.saveChanges : f.saveRecord}</Button>
           {editing ? (
-            <Button type="button" variant="outline" onClick={onDone}>{f.cancelEditing}</Button>
+            <Button type="button" variant="outline" onClick={() => onDone()}>{f.cancelEditing}</Button>
           ) : (
             <Button type="button" variant="ghost" onClick={() => { setValues({ ...EMPTY, date: "" }); setErrors({}); setSaved(null); }}>
               {f.clearForm}
