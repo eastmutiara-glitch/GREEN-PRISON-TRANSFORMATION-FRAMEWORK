@@ -25,7 +25,7 @@ export default function DashboardPage() {
   const inRange = useMemo(() => filterByRange(records, range), [records, range]);
 
   const header = (
-    <PageHeader title="Sustainability performance" description="Penjara Kajang · Food waste recovery and green skills">
+    <PageHeader title="Sustainability performance" description="Jabatan Penjara Malaysia · Food waste recovery and green skills">
       <DateRangeFilter preset={preset} custom={custom} onPreset={setPreset} onCustom={setCustom} />
     </PageHeader>
   );

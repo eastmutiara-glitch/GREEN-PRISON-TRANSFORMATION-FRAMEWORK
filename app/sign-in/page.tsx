@@ -26,7 +26,7 @@ export default function SignInPage() {
     <main id="main" className="grid min-h-dvh place-items-center bg-navy px-4 py-10">
       <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-lg">
         <p className="font-display text-2xl font-bold text-navy">GREENPRISON AI</p>
-        <p className="mb-5 text-sm text-muted">Penjara Kajang · Pilot MVP · Staff sign-in</p>
+        <p className="mb-5 text-sm text-muted">Jabatan Penjara Malaysia · Pilot MVP · Staff sign-in</p>
         <Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>
           <SignInBody />
         </Suspense>

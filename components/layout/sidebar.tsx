@@ -70,7 +70,7 @@ function Brand() {
   return (
     <div className="px-5 pb-4">
       <p className="font-display text-xl font-bold text-white">GREENPRISON AI</p>
-      <p className="text-[13px] text-slate-300">Penjara Kajang · Pilot MVP</p>
+      <p className="text-[13px] text-slate-300">Jabatan Penjara Malaysia · Pilot MVP</p>
     </div>
   );
 }

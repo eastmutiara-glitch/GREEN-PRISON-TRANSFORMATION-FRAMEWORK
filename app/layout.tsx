@@ -8,7 +8,7 @@ const barlow = Barlow_Semi_Condensed({ subsets: ["latin"], weight: ["600", "700"
 export const metadata: Metadata = {
   title: "GREENPRISON AI",
   description:
-    "MVP sustainability dashboard for the Green Prison Transformation Framework (Penjara Kajang pilot). Demonstration data only.",
+    "MVP sustainability dashboard for the Green Prison Transformation Framework (Jabatan Penjara Malaysia, Kajang pilot). Demonstration data only.",
 };
 
 // Staff pages (sidebar, session and role checks) are in app/(staff)/layout.tsx; the sign-in page is outside it.
