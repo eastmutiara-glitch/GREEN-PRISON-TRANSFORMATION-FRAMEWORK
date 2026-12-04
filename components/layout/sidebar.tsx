@@ -3,21 +3,48 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { BarChart3, ClipboardList, LayoutDashboard, Menu, Sparkles, X } from "lucide-react";
+import { BarChart3, ClipboardList, LayoutDashboard, Menu, Sparkles, Users, X } from "lucide-react";
+import { signOutAction } from "@/app/sign-in/actions";
+import { can, ROLE_LABEL, type Permission } from "@/lib/auth/roles";
+import { useStaff } from "@/lib/auth/staff-context";
 import { cn } from "@/lib/utils";
 
-const NAV = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/data-entry", label: "Data Entry", icon: ClipboardList },
-  { href: "/ai-advisor", label: "AI Advisor", icon: Sparkles },
-  { href: "/simulator", label: "Impact Simulator", icon: BarChart3 },
+// Links are hidden for roles that cannot use the page. The page itself also checks on the server.
+const NAV: { href: string; label: string; icon: typeof LayoutDashboard; needs: Permission }[] = [
+  { href: "/", label: "Dashboard", icon: LayoutDashboard, needs: "viewDashboard" },
+  { href: "/data-entry", label: "Data Entry", icon: ClipboardList, needs: "editRecords" },
+  { href: "/ai-advisor", label: "AI Advisor", icon: Sparkles, needs: "generateInsights" },
+  { href: "/simulator", label: "Impact Simulator", icon: BarChart3, needs: "useSimulator" },
+  { href: "/admin/users", label: "Staff accounts", icon: Users, needs: "manageUsers" },
 ];
+
+function StaffBlock() {
+  const staff = useStaff();
+  if (!staff) return null;
+  return (
+    <div className="mx-5 mt-4 border-t border-white/10 pt-4 text-[13px] text-slate-300">
+      <p className="truncate font-semibold text-white" title={staff.email}>
+        {staff.name}
+      </p>
+      <p>{ROLE_LABEL[staff.role]}</p>
+      <form action={signOutAction} className="mt-2">
+        <button
+          type="submit"
+          className="min-h-11 font-semibold text-white underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-gold"
+        >
+          Sign out
+        </button>
+      </form>
+    </div>
+  );
+}
 
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const path = usePathname();
+  const staff = useStaff();
   return (
     <nav aria-label="Main">
-      {NAV.map(({ href, label, icon: Icon }) => {
+      {NAV.filter(({ needs }) => can(staff?.role, needs)).map(({ href, label, icon: Icon }) => {
         const active = href === "/" ? path === "/" : path.startsWith(href);
         return (
           <Link
@@ -56,6 +83,7 @@ export function Sidebar() {
         <Brand />
         <div className="mb-2 border-t border-white/10" />
         <NavLinks />
+        <StaffBlock />
         <p className="m-5 rounded-lg bg-white/10 p-3 text-[13px] text-slate-300">
           Data is stored in this browser only. Not approved for live prison operations.
         </p>
@@ -76,6 +104,7 @@ export function Sidebar() {
       {open && (
         <div id="mobile-nav" className="bg-navy pb-3 md:hidden">
           <NavLinks onNavigate={() => setOpen(false)} />
+          <StaffBlock />
         </div>
       )}
     </>

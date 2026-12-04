@@ -8,6 +8,13 @@
       "when": 1796361604450,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796366441001,
+      "tag": "0001_staff_roles_and_sign_in_limits",
+      "breakpoints": true
     }
   ]
 }
