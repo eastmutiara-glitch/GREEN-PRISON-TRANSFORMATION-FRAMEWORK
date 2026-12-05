@@ -39,3 +39,32 @@ body {
     transition: none !important;
   }
 }
+
+/* KPI card backgrounds. The lightest stop of each gradient still gives white text at least 4.5:1. */
+.kpi-diverted {
+  background: linear-gradient(160deg, #13804f 0%, #0b5a37 100%);
+}
+.kpi-recovery {
+  background: linear-gradient(160deg, #1f6fb8 0%, #134a80 100%);
+}
+.kpi-savings {
+  background: linear-gradient(160deg, #8a6305 0%, #5e4303 100%);
+}
+.kpi-emissions {
+  background: linear-gradient(160deg, #1f6b4f 0%, #12432f 100%);
+}
+.kpi-trained {
+  background: linear-gradient(160deg, #173a63 0%, #0f2a4a 100%);
+}
+
+/* Sidebar: navy with a faint diagonal pattern towards the bottom. */
+.sidebar-bg {
+  background:
+    repeating-linear-gradient(135deg, rgb(255 255 255 / 0.03) 0 2px, transparent 2px 14px) bottom / 100% 40% no-repeat,
+    linear-gradient(180deg, #0f2a4a 0%, #102f55 60%, #0c2440 100%);
+}
+
+/* Dashboard hero: soft sky wash behind the title. */
+.hero-bg {
+  background: linear-gradient(100deg, #ffffff 0%, #f4f8fc 45%, #e6eff8 100%);
+}
