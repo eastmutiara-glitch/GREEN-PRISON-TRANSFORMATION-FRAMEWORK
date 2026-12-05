@@ -157,7 +157,7 @@ for(let i=0;i<28;i++){const f=1-0.12*i/27,j=()=>0.92+rnd()*0.16;
  const comp=tot*(0.28+0.12*i/27)*j(),oth=tot*0.03*j();
  days.push({d:i+1,veg,fish,rice,left,tot,comp,oth,rec:40+rnd()*25,av:150+rnd()*120,cost:95+rnd()*20,tr:[3,10,17,24].includes(i+1)?[10,12,14,12][[3,10,17,24].indexOf(i+1)]:0});}
 const S=k=>days.reduce((a,x)=>a+x[k],0);
-const tot=S('tot'),div=S('comp')+S('oth'),rate=div/tot*100,net=S('av')-S('cost'),em=div/1000*0.66,tr=S('tr'),avg=tot/28,prev=760-avg;
+const tot=S('tot'),div=S('comp')+S('oth'),rate=div/tot*100,net=S('av')-S('cost'),em=S('comp')/1000*0.66,tr=S('tr'),avg=tot/28,prev=760-avg;
 const f0=n=>Math.round(n).toLocaleString('en-MY'),f1=n=>n.toLocaleString('en-MY',{minimumFractionDigits:1,maximumFractionDigits:1});
 const nov=d=>d+' Nov';
 
@@ -173,7 +173,7 @@ function dashboard(s){
  k('k1','Waste diverted',empty?nd:`${f0(div)} <small>kg</small>`,empty?'No records in this range':'Composted + other verified recovery')+
  k('k2','Resource recovery rate',empty?'<span style="font-size:22px">N/A</span>':`${f1(rate)}<small>%</small>`,empty?'No food waste recorded, so no rate':`of ${f0(tot)} kg food waste generated`)+
  k('k3','Net cost savings',empty?nd:na?'<span style="font-size:22px">N/A</span>':`RM ${f0(net)}`,na?'Incomplete financial inputs on 3 days':'Avoided spend − intervention costs','Demo figures')+
- k('k4','Est. emissions avoided',empty?nd:`${f1(em)} <small>tCO2e</small>`,'Net estimate at 0.66 tCO2e per tonne diverted','Estimate, IPCC Tier 1 defaults (Malaysia BTR1)')+
+ k('k4','Est. emissions avoided',empty?nd:`${f1(em)} <small>tCO2e</small>`,'Composted waste only, net estimate at 0.66 tCO2e/t','Estimate, IPCC Tier 1 defaults (Malaysia BTR1)')+
  k('k5','Inmates trained',empty?nd:`${tr}`,'Newly trained, counted once (aggregate)')+'</div>';
  if(empty) return h+`<div class="card" style="text-align:center;padding:40px 16px"><h3>No records between 1 and 7 Dec 2026</h3><p class="sub">Choose another date range, or add a record for these dates.</p><button class="btn pri">Go to Data Entry</button></div>`;
  const cats=[['Vegetable preparation',S('veg')],['Fish preparation',S('fish')],['Rice',S('rice')],['Leftover vegetables',S('left')]];
