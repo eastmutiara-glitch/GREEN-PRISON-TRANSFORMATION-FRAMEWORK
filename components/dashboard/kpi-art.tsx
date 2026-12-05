@@ -1,6 +1,6 @@
 import Image from "next/image";
 
-// Decorative illustrations for the KPI cards (drawn in code, no photos, no licensing questions).
+// Decorative pictures for the KPI cards: an owner-supplied photo where one is set, else a drawing.
 // They sit in a reserved strip at the bottom of each card, never under the text, so the
 // white-on-colour text keeps its contrast ratio. Screen readers skip them (aria-hidden).
 

@@ -57,7 +57,7 @@ function Kpi({
         </summary>
         <p className="mt-1">{how}</p>
       </details>
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-32">
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-32">
         <KpiArt kind={art} />
       </div>
     </div>
