@@ -126,6 +126,13 @@ describe("emissions factors in use", () => {
       expect(src, f).not.toContain("LANDFILL_FACTOR_T_PER_T");
     }
   });
+  it("AI metrics count emissions for composted waste only, while diversion still includes other recovery", () => {
+    const r = rec({ vegetablePrepKg: 500, fishPrepKg: 0, riceKg: 0, leftoverVegKg: 0, compostedKg: 100, otherFoodRecoveryKg: 300 });
+    const m = aggregateForAI([r], a.DIVERTED_NET_FACTOR_T_PER_T)!;
+    expect(m.emissionsAvoidedT).toBeCloseTo(0.066, 10);
+    expect(wasteDivertedKg([r])).toBe(400);
+    expect(recoveryRatePct([r])).toBeCloseTo(80, 10);
+  });
   it("200 kg composted counts as 0.132 tCO2e on the dashboard", () => {
     const rs = [{ date: "2026-11-01", vegetablePrepKg: 300, fishPrepKg: 0, riceKg: 0, leftoverVegKg: 0, compostedKg: 200, otherFoodRecoveryKg: 0, recyclablesKg: null, avoidedExpenditureRm: null, interventionCostRm: null, newlyTrainedInmates: null, isDemo: false }];
     expect(emissionsAvoidedT(rs as never, a.DIVERTED_NET_FACTOR_T_PER_T)).toBeCloseTo(0.132, 10);

@@ -655,7 +655,7 @@ export const ms: Messages = {
     emissionsNote: (factor) => `Sisa dikompos sahaja, anggaran bersih pada ${factor} tCO2e/t`,
     emissionsTag: "Anggaran, nilai lalai IPCC Peringkat 1 (BTR1 Malaysia)",
     emissionsHow:
-      "Sisa makanan dikompos dalam tan × 0.66 tCO2e bagi setiap tan: metana tapak pelupusan yang dielakkan (0.84) tolak pelepasan daripada pengkomposan. Nilai lalai IPCC Peringkat 1 daripada laporan BTR1 Malaysia. Pemulihan lain yang disahkan (contohnya sisa ikan yang dihantar kepada pengutip) tidak dikira, kerana pelepasannya tidak diketahui. Ini anggaran, bukan hasil yang diukur: jenis tapak pelupusan tidak diketahui, jadi angka tapak pelupusan boleh jadi 0.56 hingga 1.40.",
+      "Tan sisa makanan yang dikompos × 0.66 tCO2e bagi setiap tan: metana tapak pelupusan yang dielakkan (0.84) tolak pelepasan daripada pengkomposan. Nilai lalai IPCC Peringkat 1 daripada laporan BTR1 Malaysia. Pemulihan lain yang disahkan (contohnya sisa ikan yang dihantar kepada pengutip) tidak dikira, kerana pelepasannya tidak diketahui. Ini anggaran, bukan hasil yang diukur: jenis tapak pelupusan tidak diketahui, jadi angka tapak pelupusan boleh jadi 0.56 hingga 1.40.",
     trainedTitle: "Banduan dilatih",
     trainedNone: "Tiada bilangan latihan direkodkan",
     trainedNote: "Baru dilatih, dikira sekali sahaja (agregat)",
