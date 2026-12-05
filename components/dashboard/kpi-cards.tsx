@@ -8,6 +8,8 @@ import {
   totalGeneratedKg,
   wasteDivertedKg,
 } from "@/lib/calculations";
+import { Cloud, Coins, Leaf, Recycle, Users, type LucideIcon } from "lucide-react";
+import { KpiArt, type KpiArtKind } from "@/components/dashboard/kpi-art";
 import { DIVERTED_NET_FACTOR_T_PER_T } from "@/lib/assumptions";
 import { fmtNum, fmtRm } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/client";
@@ -16,6 +18,8 @@ import { cn } from "@/lib/utils";
 
 function Kpi({
   tone,
+  icon: Icon,
+  art,
   title,
   value,
   unit,
@@ -24,6 +28,8 @@ function Kpi({
   how,
 }: {
   tone: string;
+  icon: LucideIcon;
+  art: KpiArtKind;
   title: string;
   value: string | null;
   unit?: string;
@@ -33,18 +39,27 @@ function Kpi({
 }) {
   const { t } = useI18n();
   return (
-    <div className={cn("rounded-xl p-4 text-white", tone)}>
-      <h2 className="text-[15px] font-semibold">{title}</h2>
-      <p className="mt-1 font-display text-[32px] font-bold leading-none whitespace-nowrap">
+    // The bottom strip (pb-24) is reserved for the illustration, so text never sits on top of it.
+    <div className={cn("relative isolate flex flex-col overflow-hidden rounded-2xl p-4 pb-24 text-white shadow-md", tone)}>
+      <h2 className="flex items-start gap-2 text-[15px] font-semibold leading-snug">
+        <Icon aria-hidden className="mt-0.5 size-5 shrink-0" />
+        {title}
+      </h2>
+      <p className="mt-2 font-display text-[34px] font-bold leading-none whitespace-nowrap">
         {value ?? <span className="text-2xl">{t.kpi.na}</span>}
         {value && unit && <span className="ml-1 text-lg font-semibold">{unit}</span>}
       </p>
-      <p className="mt-2 text-[13px] opacity-95">{note}</p>
-      {tag && <span className="mt-2 inline-block rounded-full bg-white/20 px-2 py-0.5 text-xs font-semibold">{tag}</span>}
+      <p className="mt-2 text-[13px]">{note}</p>
+      {tag && <span className="mt-2 self-start rounded-xl bg-black/25 px-2.5 py-1 text-xs font-semibold">{tag}</span>}
       <details className="mt-2 text-[13px]">
-        <summary className="cursor-pointer opacity-90 underline-offset-2 hover:underline">{t.kpi.howCalculated}</summary>
-        <p className="mt-1 opacity-95">{how}</p>
+        <summary className="cursor-pointer underline-offset-2 hover:underline focus-visible:outline-3 focus-visible:outline-gold">
+          {t.kpi.howCalculated}
+        </summary>
+        <p className="mt-1">{how}</p>
       </details>
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-24">
+        <KpiArt kind={art} />
+      </div>
     </div>
   );
 }
@@ -60,19 +75,13 @@ export function KpiCards({ records }: { records: DailyRecord[] }) {
   const { t } = useI18n();
   const k = t.kpi;
   const noData = k.noData;
-  const demoCount = records.filter((r) => r.isDemo).length;
 
   return (
-    <>
-    {demoCount > 0 && (
-      <p className="mb-2 text-sm text-gold-dark">
-        <span className="rounded-full bg-gold-light px-2 py-0.5 font-semibold">{t.demo.dataTag}</span>{" "}
-        {demoCount === records.length ? t.demo.allDemo : t.demo.someDemo(demoCount, records.length)}
-      </p>
-    )}
-    <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
+    <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3">
       <Kpi
-        tone="bg-emerald"
+        tone="kpi-diverted"
+        icon={Leaf}
+        art="diverted"
         title={k.divertedTitle}
         value={diverted === null ? null : fmtNum(diverted)}
         unit="kg"
@@ -80,7 +89,9 @@ export function KpiCards({ records }: { records: DailyRecord[] }) {
         how={k.divertedHow}
       />
       <Kpi
-        tone="bg-ocean"
+        tone="kpi-recovery"
+        icon={Recycle}
+        art="recovery"
         title={k.rateTitle}
         value={rate === null ? null : fmtNum(rate, 1)}
         unit="%"
@@ -88,7 +99,9 @@ export function KpiCards({ records }: { records: DailyRecord[] }) {
         how={k.rateHow}
       />
       <Kpi
-        tone="bg-amber"
+        tone="kpi-savings"
+        icon={Coins}
+        art="savings"
         title={k.savingsTitle}
         value={net.status === "ok" ? fmtRm(net.valueRm) : null}
         note={
@@ -103,7 +116,9 @@ export function KpiCards({ records }: { records: DailyRecord[] }) {
         how={k.savingsHow}
       />
       <Kpi
-        tone="bg-forest"
+        tone="kpi-emissions"
+        icon={Cloud}
+        art="emissions"
         title={k.emissionsTitle}
         value={em === null ? null : fmtNum(em, 1)}
         unit="tCO2e"
@@ -112,13 +127,14 @@ export function KpiCards({ records }: { records: DailyRecord[] }) {
         how={k.emissionsHow}
       />
       <Kpi
-        tone="bg-navy-2"
+        tone="kpi-trained"
+        icon={Users}
+        art="trained"
         title={k.trainedTitle}
         value={trained === null ? null : fmtNum(trained)}
         note={trained === null ? (empty ? noData : k.trainedNone) : k.trainedNote}
         how={k.trainedHow}
       />
     </div>
-    </>
   );
 }
