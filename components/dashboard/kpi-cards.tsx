@@ -39,8 +39,8 @@ function Kpi({
 }) {
   const { t } = useI18n();
   return (
-    // The bottom strip (pb-24) is reserved for the illustration, so text never sits on top of it.
-    <div className={cn("relative isolate flex flex-col overflow-hidden rounded-2xl p-4 pb-24 text-white shadow-md", tone)}>
+    // The bottom strip (pb-32) is reserved for the illustration, so text never sits on top of it.
+    <div className={cn("relative isolate flex flex-col overflow-hidden rounded-2xl p-4 pb-32 text-white shadow-md", tone)}>
       <h2 className="flex items-start gap-2 text-[15px] font-semibold leading-snug">
         <Icon aria-hidden className="mt-0.5 size-5 shrink-0" />
         {title}
@@ -57,7 +57,7 @@ function Kpi({
         </summary>
         <p className="mt-1">{how}</p>
       </details>
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-24">
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-32">
         <KpiArt kind={art} />
       </div>
     </div>
