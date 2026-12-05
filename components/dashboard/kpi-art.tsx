@@ -99,14 +99,14 @@ function Trained() {
 }
 
 /**
- * Optional photos for the card strips, one per KPI, in /public/kpi/. Only add photos the owner
- * is authorised to use. A null entry falls back to the drawing for that card.
+ * Photos for the card strips, one per KPI, in /public/kpi/. The four photos were supplied by the
+ * owner, who confirmed the rights to publish them. A null entry falls back to the drawing.
  */
 const KPI_PHOTOS: Record<KpiArtKind, string | null> = {
-  diverted: null,
-  recovery: null,
-  savings: null,
-  emissions: null,
+  diverted: "/kpi/diverted.webp",
+  recovery: "/kpi/recovery.webp",
+  savings: "/kpi/savings.webp",
+  emissions: "/kpi/emissions.webp",
   trained: null,
 };
 
