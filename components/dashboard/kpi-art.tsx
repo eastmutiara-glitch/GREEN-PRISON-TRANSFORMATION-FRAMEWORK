@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 // Decorative illustrations for the KPI cards (drawn in code, no photos, no licensing questions).
 // They sit in a reserved strip at the bottom of each card, never under the text, so the
 // white-on-colour text keeps its contrast ratio. Screen readers skip them (aria-hidden).
@@ -96,7 +98,27 @@ function Trained() {
   );
 }
 
+/**
+ * Optional photos for the card strips, one per KPI, in /public/kpi/. Only add photos the owner
+ * is authorised to use. A null entry falls back to the drawing for that card.
+ */
+const KPI_PHOTOS: Record<KpiArtKind, string | null> = {
+  diverted: null,
+  recovery: null,
+  savings: null,
+  emissions: null,
+  trained: null,
+};
+
 export function KpiArt({ kind }: { kind: KpiArtKind }) {
+  const photo = KPI_PHOTOS[kind];
+  if (photo) {
+    return (
+      <span className="relative block h-full w-full [mask-image:linear-gradient(to_bottom,transparent,black_45%)]">
+        <Image src={photo} alt="" fill sizes="(min-width: 1024px) 20vw, 100vw" className="object-cover" />
+      </span>
+    );
+  }
   switch (kind) {
     case "diverted":
       return <Diverted />;
