@@ -17,13 +17,18 @@ export const BASELINE_LABEL =
   "Preliminary baseline from the capstone discussion, subject to validation";
 
 /**
- * ASSUMPTION: illustrative, unvalidated landfill emissions factor (brief section 5).
- * Replace with a cited factor before any real reporting.
+ * Emissions factors (owner-approved 5 Dec 2026), from Malaysia's first Biennial Transparency
+ * Report (BTR1) to the UNFCCC: IPCC Tier 1 defaults, methane GWP 28 (composting N2O at GWP 265). Estimates only: the landfill
+ * site type is not known, so the landfill factor could be anywhere from 0.56 to 1.40 tCO2e/t.
+ *
+ * - LANDFILL: methane avoided per tonne of food waste kept out of landfill (gross). Simulator
+ *   default, because prevented waste never reaches landfill or a compost heap.
+ * - DIVERTED_NET: landfill factor minus the emissions of composting it instead. Dashboard KPI and
+ *   AI metrics, because diverted waste is composted or recovered, not prevented.
  */
-export const DEFAULT_EMISSIONS_FACTOR_T_PER_T = 1.2;
-
-export const EMISSIONS_FACTOR_LABEL =
-  "Illustrative, unvalidated assumption (1.2 tCO2e per tonne). Replace with a cited factor.";
+export const LANDFILL_FACTOR_T_PER_T = 0.84;
+export const DIVERTED_NET_FACTOR_T_PER_T = 0.66;
+export const LANDFILL_FACTOR_RANGE_T_PER_T = [0.56, 1.4] as const;
 
 export const CATEGORY_LABELS: Record<FoodCategory, string> = {
   vegetablePrepKg: "Vegetable preparation",
@@ -44,5 +49,5 @@ export const SIMULATOR_DEFAULTS = {
   baselineDailyKg: BASELINE_DAILY_KG,
   operatingDays: 365,
   avoidableCostPerKgRm: null as number | null,
-  emissionsFactor: DEFAULT_EMISSIONS_FACTOR_T_PER_T,
+  emissionsFactor: LANDFILL_FACTOR_T_PER_T,
 };

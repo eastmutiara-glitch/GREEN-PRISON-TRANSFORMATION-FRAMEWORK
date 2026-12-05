@@ -1,3 +1,4 @@
+import { DIVERTED_NET_FACTOR_T_PER_T } from "./assumptions";
 import type { DailyRecord } from "./types";
 
 /** Stable short hash of the records an insight was generated from (FNV-1a). */
@@ -9,7 +10,9 @@ export function fingerprint(records: DailyRecord[]): string {
         r.otherFoodRecoveryKg, r.recyclablesKg, r.avoidedExpenditureRm, r.interventionCostRm,
         r.newlyTrainedInmates].join(","),
     )
-    .join("|");
+    .join("|") +
+    // The emissions factor is part of what an insight says, so a new factor makes old insights out of date.
+    `|f=${DIVERTED_NET_FACTOR_T_PER_T}`;
   let h = 0x811c9dc5;
   for (let i = 0; i < canonical.length; i++) {
     h ^= canonical.charCodeAt(i);

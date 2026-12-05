@@ -6,7 +6,7 @@ import { LoadingBlock } from "@/components/loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { DEFAULT_EMISSIONS_FACTOR_T_PER_T } from "@/lib/assumptions";
+import { DIVERTED_NET_FACTOR_T_PER_T } from "@/lib/assumptions";
 import { exampleInsightAction } from "./actions";
 import { aggregateForAI } from "@/lib/calculations";
 import { fingerprint } from "@/lib/fingerprint";
@@ -40,7 +40,7 @@ export default function AdvisorPage() {
     };
   }, []);
 
-  const metrics = aggregateForAI(records, DEFAULT_EMISSIONS_FACTOR_T_PER_T);
+  const metrics = aggregateForAI(records, DIVERTED_NET_FACTOR_T_PER_T);
   const fp = fingerprint(records);
   const stale = lastInsight !== null && lastInsight.dataFingerprint !== fp;
 
