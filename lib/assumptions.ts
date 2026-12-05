@@ -18,7 +18,7 @@ export const BASELINE_LABEL =
 
 /**
  * Emissions factors (owner-approved 5 Dec 2026), from Malaysia's first Biennial Transparency
- * Report (BTR1) to the UNFCCC: IPCC Tier 1 defaults, methane GWP 28. Estimates only: the landfill
+ * Report (BTR1) to the UNFCCC: IPCC Tier 1 defaults, methane GWP 28 (composting N2O at GWP 265). Estimates only: the landfill
  * site type is not known, so the landfill factor could be anywhere from 0.56 to 1.40 tCO2e/t.
  *
  * - LANDFILL: methane avoided per tonne of food waste kept out of landfill (gross). Simulator

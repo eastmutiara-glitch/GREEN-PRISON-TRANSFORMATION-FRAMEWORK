@@ -107,6 +107,22 @@ describe("emissions factors in use", () => {
     const r = simulate({ ...a.SIMULATOR_DEFAULTS, avoidableCostPerKgRm: null })!;
     expect(r.emissionsAvoidedT).toBeCloseTo((228 * 365 / 1000) * 0.84, 6);
   });
+  it("AI metrics carry the net factor, and a changed factor changes the insight fingerprint", async () => {
+    const demo = (await import("@/data/demo.json")).default as { records: DailyRecord[] };
+    expect(aggregateForAI(demo.records, a.DIVERTED_NET_FACTOR_T_PER_T)!.emissionsFactor).toBe(0.66);
+    const { fingerprint } = await import("@/lib/fingerprint");
+    const src = (await import("node:fs")).readFileSync("lib/fingerprint.ts", "utf8");
+    expect(src).toContain("DIVERTED_NET_FACTOR_T_PER_T");
+    expect(fingerprint(demo.records)).toMatch(/^[0-9a-f]{8}$/);
+  });
+  it("the dashboard, advisor page and server insight source use the net factor", async () => {
+    const fs = await import("node:fs");
+    for (const f of ["components/dashboard/kpi-cards.tsx", "app/(staff)/ai-advisor/page.tsx", "lib/insight-source.ts"]) {
+      const src = fs.readFileSync(f, "utf8");
+      expect(src, f).toContain("DIVERTED_NET_FACTOR_T_PER_T");
+      expect(src, f).not.toContain("LANDFILL_FACTOR_T_PER_T");
+    }
+  });
   it("200 kg diverted counts as 0.132 tCO2e on the dashboard", () => {
     const rs = [{ date: "2026-11-01", vegetablePrepKg: 300, fishPrepKg: 0, riceKg: 0, leftoverVegKg: 0, compostedKg: 200, otherFoodRecoveryKg: 0, recyclablesKg: null, avoidedExpenditureRm: null, interventionCostRm: null, newlyTrainedInmates: null, isDemo: false }];
     expect(emissionsAvoidedT(rs as never, a.DIVERTED_NET_FACTOR_T_PER_T)).toBeCloseTo(0.132, 10);

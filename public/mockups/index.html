@@ -157,7 +157,7 @@ for(let i=0;i<28;i++){const f=1-0.12*i/27,j=()=>0.92+rnd()*0.16;
  const comp=tot*(0.28+0.12*i/27)*j(),oth=tot*0.03*j();
  days.push({d:i+1,veg,fish,rice,left,tot,comp,oth,rec:40+rnd()*25,av:150+rnd()*120,cost:95+rnd()*20,tr:[3,10,17,24].includes(i+1)?[10,12,14,12][[3,10,17,24].indexOf(i+1)]:0});}
 const S=k=>days.reduce((a,x)=>a+x[k],0);
-const tot=S('tot'),div=S('comp')+S('oth'),rate=div/tot*100,net=S('av')-S('cost'),em=div/1000*1.2,tr=S('tr'),avg=tot/28,prev=760-avg;
+const tot=S('tot'),div=S('comp')+S('oth'),rate=div/tot*100,net=S('av')-S('cost'),em=div/1000*0.66,tr=S('tr'),avg=tot/28,prev=760-avg;
 const f0=n=>Math.round(n).toLocaleString('en-MY'),f1=n=>n.toLocaleString('en-MY',{minimumFractionDigits:1,maximumFractionDigits:1});
 const nov=d=>d+' Nov';
 
@@ -173,7 +173,7 @@ function dashboard(s){
  k('k1','Waste diverted',empty?nd:`${f0(div)} <small>kg</small>`,empty?'No records in this range':'Composted + other verified recovery')+
  k('k2','Resource recovery rate',empty?'<span style="font-size:22px">N/A</span>':`${f1(rate)}<small>%</small>`,empty?'No food waste recorded, so no rate':`of ${f0(tot)} kg food waste generated`)+
  k('k3','Net cost savings',empty?nd:na?'<span style="font-size:22px">N/A</span>':`RM ${f0(net)}`,na?'Incomplete financial inputs on 3 days':'Avoided spend − intervention costs','Demo figures')+
- k('k4','Est. emissions avoided',empty?nd:`${f1(em)} <small>tCO2e</small>`,'Gross landfill estimate at 1.2 tCO2e/t','Assumption, unvalidated')+
+ k('k4','Est. emissions avoided',empty?nd:`${f1(em)} <small>tCO2e</small>`,'Net estimate at 0.66 tCO2e per tonne diverted','Estimate, IPCC Tier 1 defaults (Malaysia BTR1)')+
  k('k5','Inmates trained',empty?nd:`${tr}`,'Newly trained, counted once (aggregate)')+'</div>';
  if(empty) return h+`<div class="card" style="text-align:center;padding:40px 16px"><h3>No records between 1 and 7 Dec 2026</h3><p class="sub">Choose another date range, or add a record for these dates.</p><button class="btn pri">Go to Data Entry</button></div>`;
  const cats=[['Vegetable preparation',S('veg')],['Fish preparation',S('fish')],['Rice',S('rice')],['Leftover vegetables',S('left')]];
@@ -224,7 +224,7 @@ function advisor(s){
   <p class="sub">${live?'Generated 3 Dec 2026, 13:40 from 28 demo records (1–28 Nov 2026)':'Live AI is not enabled on this site. This example is built from fixed rules, not by an AI model.'}</p>
   <div class="grid3" style="margin-top:4px"><div><h3 style="font-size:16px">Key findings</h3><ul class="ins"><li>Vegetable preparation is the largest category, about ${Math.round(S('veg')/tot*100)}% of food waste.</li><li>Average daily waste is ${f0(avg)} kg, ${f0(prev)} kg below the preliminary 760 kg baseline.</li><li>Recovery rate for the period is ${f1(rate)}%.</li></ul></div>
   <div><h3 style="font-size:16px">Recommendations</h3><ul class="ins"><li>Review vegetable trimming and preparation steps with kitchen staff.</li><li>Check rice cooking quantities against daily headcount.</li><li>Confirm the compost area can take the rising volume.</li></ul><p class="hint">All recommendations need officer review for food safety and security. Portions that are nutritionally required must not be cut.</p></div>
-  <div><h3 style="font-size:16px">Limitations</h3><ul class="ins"><li>Data is synthetic demonstration data.</li><li>The baseline is preliminary and not validated.</li><li>Emissions use an illustrative 1.2 tCO2e/t factor.</li></ul></div></div></div>`}
+  <div><h3 style="font-size:16px">Limitations</h3><ul class="ins"><li>Data is synthetic demonstration data.</li><li>The baseline is preliminary and not validated.</li><li>Emissions are an estimate (IPCC Tier 1 defaults, Malaysia BTR1).</li></ul></div></div></div>`}
  if(s==='loading')body=`<div class="card" aria-busy="true"><h3>Generating insights…</h3><p class="sub">Sending summary figures only (no daily rows). This usually takes under 20 seconds.</p><div class="skel" style="width:70%"></div><div class="skel"></div><div class="skel" style="width:85%"></div><div class="skel" style="width:60%"></div></div>`;
  if(s==='error')body=`<div class="card" style="border-color:#f3b4ae"><h3 style="color:var(--red)">The AI service returned an unexpected answer</h3><p>Nothing was saved. Try again in a moment. If it keeps happening, quote this reference: <b>ref 7F3A</b>.</p><div class="ctl"><button class="btn pri">Try again</button><button class="btn">Show rule-based example</button></div></div>`;
  const off=s==='off';
@@ -241,8 +241,8 @@ function simulator(){
  <div class="fgrid" style="margin-top:10px"><div><label for="b">Baseline daily waste (kg)</label><input id="b" type="number" value="760" min="0"></div>
  <div><label for="o">Operating days</label><input id="o" type="number" value="365" min="0"></div>
  <div><label for="c">Avoidable cost per kg (RM)</label><input id="c" type="number" placeholder="Not set" min="0" step="0.1"><div class="hint">Assumption. Leave blank until you have a figure.</div></div>
- <div><label for="e">Landfill emissions factor (tCO2e/t)</label><input id="e" type="number" value="1.2" min="0" step="0.1"><div class="hint">Illustrative, unvalidated.</div></div></div>
- <div class="stale" style="margin-top:12px"><b>Assumptions in use:</b> 760 kg/day is the preliminary capstone baseline. 1.2 tCO2e/t is illustrative. Cost per kg is entered by you.</div></div>
+ <div><label for="e">Landfill emissions factor (tCO2e/t)</label><input id="e" type="number" value="0.84" min="0" step="0.01"><div class="hint">Default 0.84: IPCC Tier 1 defaults (Malaysia BTR1). 0.56 to 1.40 by landfill type.</div></div></div>
+ <div class="stale" style="margin-top:12px"><b>Assumptions in use:</b> 760 kg/day is the preliminary capstone baseline. 0.84 tCO2e/t is an estimate (IPCC Tier 1, Malaysia BTR1). Cost per kg is entered by you.</div></div>
  <div class="card"><h3>Scenario result</h3><p class="sub">Daily waste prevented</p><div class="big" id="r1"></div>
  <div class="vessel" aria-hidden="true"><span id="vp" style="background:var(--em);color:#fff"></span><span id="vr" style="background:#dfe6ee;color:var(--ink);flex:1"></span></div><p class="hint" style="margin:0">Green: prevented · grey: remaining daily waste</p>
  <div class="res"><div>Remaining daily waste<b id="r2"></b></div><div>Waste prevented over period<b id="r3"></b></div><div>Potential gross savings<b id="r4"></b></div><div>Landfill emissions avoided<b id="r5"></b><span class="hint">Illustrative</span></div></div>

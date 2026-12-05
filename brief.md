@@ -110,7 +110,7 @@ Display loading, error and unavailable states. If no API key is configured, prov
 
 Allow the user to adjust a waste prevention target (0–100%), baseline daily waste, number of operating days, assumed avoidable cost per kg and assumed landfill emissions factor.
 
-Show remaining daily waste, projected waste prevented, potential gross cost savings and illustrative landfill emissions avoided. Update results immediately without calling AI. Label assumptions and scenario results separately from recorded performance. Do not imply that diversion or composting automatically saves food purchasing costs.
+Show remaining daily waste, projected waste prevented, potential gross cost savings and estimated landfill emissions avoided (default 0.84 tCO2e/t). Update results immediately without calling AI. Label assumptions and scenario results separately from recorded performance. Do not imply that diversion or composting automatically saves food purchasing costs.
 
 ## 4. KPI and Calculation Logic
 

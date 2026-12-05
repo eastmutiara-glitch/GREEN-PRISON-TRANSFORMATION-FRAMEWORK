@@ -58,7 +58,7 @@ export function netCostSavings(rs: DailyRecord[]): NetSavings {
   };
 }
 
-/** Gross illustrative landfill estimate: diverted tonnes x assumed factor. */
+/** Estimate: diverted tonnes x the factor passed in (the dashboard uses the 0.66 net factor). */
 export function emissionsAvoidedT(rs: DailyRecord[], factorTPerT: number): number | null {
   const d = wasteDivertedKg(rs);
   return d === null ? null : (d / 1000) * factorTPerT;

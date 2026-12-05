@@ -209,7 +209,7 @@ Pure functions. Full precision inside; rounding only in `lib/format.ts`. Every f
 
 Prevention and diversion are kept apart so the same kilogram is never counted twice.
 
-**Emissions factors (owner-approved 5 Dec 2026).** The earlier 1.2 tCO2e/t was unsourced. The factors now come from Malaysia's first Biennial Transparency Report (BTR1) to the UNFCCC, IPCC Tier 1 defaults, methane GWP 28. The landfill site type is not known, so the figures stay labelled as estimates. A changed factor also changes the insight fingerprint, so insights made with the old factor show as out of date.
+**Emissions factors (owner-approved 5 Dec 2026).** The earlier 1.2 tCO2e/t was unsourced. The factors now come from Malaysia's first Biennial Transparency Report (BTR1) to the UNFCCC, IPCC Tier 1 defaults, methane GWP 28. The landfill site type is not known, so the figures stay labelled as estimates. Composting uses IPCC Tier 1 defaults (4 g CH4 and 0.24 g N2O per kg; N2O GWP 265), about 0.18 tCO2e/t, so 0.84 − 0.18 ≈ 0.66. Other verified recovery is counted as if composted. A changed factor also changes the insight fingerprint, so insights made with the old factor show as out of date.
 
 ---
 

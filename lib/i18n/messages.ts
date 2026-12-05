@@ -205,7 +205,7 @@ export const en = {
     emissionsNote: (factor: number) => `Net estimate at ${factor} tCO2e per tonne diverted`,
     emissionsTag: "Estimate, IPCC Tier 1 defaults (Malaysia BTR1)",
     emissionsHow:
-      "Food waste diverted in tonnes × 0.66 tCO2e per tonne: the landfill methane avoided (0.84) minus the emissions of composting instead. IPCC Tier 1 defaults from Malaysia's BTR1 report. An estimate, not a measured result: the landfill type is not known, so the landfill figure could be 0.56 to 1.40.",
+      "Food waste diverted in tonnes × 0.66 tCO2e per tonne: the landfill methane avoided (0.84) minus the emissions of composting instead. IPCC Tier 1 defaults from Malaysia's BTR1 report. Other verified recovery is counted as if composted. An estimate, not a measured result: the landfill type is not known, so the landfill figure could be 0.56 to 1.40.",
     trainedTitle: "Inmates trained",
     trainedNone: "No training counts recorded",
     trainedNote: "Newly trained, counted once (aggregate)",
@@ -655,7 +655,7 @@ export const ms: Messages = {
     emissionsNote: (factor) => `Anggaran bersih pada ${factor} tCO2e bagi setiap tan diselamatkan`,
     emissionsTag: "Anggaran, nilai lalai IPCC Peringkat 1 (BTR1 Malaysia)",
     emissionsHow:
-      "Sisa makanan diselamatkan dalam tan × 0.66 tCO2e bagi setiap tan: metana tapak pelupusan yang dielakkan (0.84) tolak pelepasan daripada pengkomposan. Nilai lalai IPCC Peringkat 1 daripada laporan BTR1 Malaysia. Ini anggaran, bukan hasil yang diukur: jenis tapak pelupusan tidak diketahui, jadi angka tapak pelupusan boleh jadi 0.56 hingga 1.40.",
+      "Sisa makanan diselamatkan dalam tan × 0.66 tCO2e bagi setiap tan: metana tapak pelupusan yang dielakkan (0.84) tolak pelepasan daripada pengkomposan. Nilai lalai IPCC Peringkat 1 daripada laporan BTR1 Malaysia. Pemulihan lain yang disahkan dikira seolah-olah dikompos. Ini anggaran, bukan hasil yang diukur: jenis tapak pelupusan tidak diketahui, jadi angka tapak pelupusan boleh jadi 0.56 hingga 1.40.",
     trainedTitle: "Banduan dilatih",
     trainedNone: "Tiada bilangan latihan direkodkan",
     trainedNote: "Baru dilatih, dikira sekali sahaja (agregat)",
@@ -758,7 +758,7 @@ export const ms: Messages = {
     cost: "Kos boleh dielakkan sekilogram (RM)",
     costHint: "Andaian. Biarkan kosong sehingga anda mempunyai angka.",
     factor: "Faktor pelepasan tapak pelupusan (tCO2e/t)",
-    factorHint: "Nilai asal 0.84: nilai lalai IPCC Peringkat 1 (BTR1 Malaysia). 0.56 hingga 1.40 bergantung pada jenis tapak pelupusan.",
+    factorHint: "Nilai asal 0.84: berdasarkan nilai lalai IPCC Peringkat 1 (BTR1 Malaysia). 0.56 hingga 1.40 bergantung pada jenis tapak pelupusan.",
     errWhole: "Masukkan nombor bulat 0 atau lebih.",
     errRange: (max) => `Masukkan nombor dari 0${max !== undefined ? ` hingga ${max}` : ""}.`,
     assumptionsTitle: "Andaian yang digunakan.",
