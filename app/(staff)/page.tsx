@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { BarChart3, Leaf } from "lucide-react";
 import { useMemo, useState } from "react";
-import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { CategoryChart, topCategory } from "@/components/dashboard/category-chart";
+import { DashboardHero } from "@/components/dashboard/dashboard-hero";
 import { DateRangeFilter } from "@/components/dashboard/date-range-filter";
 import { InsightPanel } from "@/components/dashboard/insight-panel";
 import { KpiCards } from "@/components/dashboard/kpi-cards";
@@ -27,23 +28,24 @@ export default function DashboardPage() {
   const range = useMemo(() => rangeForPreset(preset, records, custom), [preset, records, custom]);
   const inRange = useMemo(() => filterByRange(records, range), [records, range]);
 
+  const periodText = !ready
+    ? ""
+    : inRange.length
+      ? d.period(fmtDate(inRange[0].date, true, lang), fmtDate(inRange[inRange.length - 1].date, true, lang), inRange.length)
+      : d.noRecords;
   const header = (
-    <PageHeader title={d.title} description={d.description}>
+    <DashboardHero title={d.title} description={d.description} showing={ready ? d.showing(periodText) : ""} records={ready ? inRange : []}>
       <DateRangeFilter preset={preset} custom={custom} onPreset={setPreset} onCustom={setCustom} />
-    </PageHeader>
+    </DashboardHero>
   );
   if (!ready) return (<>{header}<LoadingBlock /></>);
 
   const avg = averageDailyWasteKg(inRange);
   const prev = preventionVsBaselineKgPerDay(inRange);
-  const periodText = inRange.length
-    ? d.period(fmtDate(inRange[0].date, true, lang), fmtDate(inRange[inRange.length - 1].date, true, lang), inRange.length)
-    : d.noRecords;
 
   return (
     <>
       {header}
-      <p className="-mt-2 mb-3 text-sm text-muted">{d.showing(periodText)}</p>
       <KpiCards records={inRange} />
       {inRange.length === 0 ? (
         <Card className="py-10 text-center">
@@ -56,8 +58,9 @@ export default function DashboardPage() {
       ) : (
         <>
           <div className="grid gap-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            <Card>
-              <CardTitle>
+            <Card className="rounded-2xl shadow-sm">
+              <CardTitle className="flex items-start gap-2 text-xl">
+                <BarChart3 aria-hidden className="mt-0.5 size-6 shrink-0 text-emerald" />
                 {prev !== null && prev >= 0
                   ? d.belowBaseline(fmtNum(prev), BASELINE_DAILY_KG)
                   : d.aboveBaseline(fmtNum(Math.abs(prev ?? 0)), BASELINE_DAILY_KG)}
@@ -65,8 +68,11 @@ export default function DashboardPage() {
               <CardDescription>{d.trendDescription}</CardDescription>
               <WasteTrendChart records={inRange} />
             </Card>
-            <Card>
-              <CardTitle>{d.largestSource(t.categories[topCategory(inRange).category])}</CardTitle>
+            <Card className="rounded-2xl shadow-sm">
+              <CardTitle className="flex items-start gap-2 text-xl">
+                <Leaf aria-hidden className="mt-0.5 size-6 shrink-0 text-emerald" />
+                {d.largestSource(t.categories[topCategory(inRange).category])}
+              </CardTitle>
               <CardDescription>{d.categoryDescription}</CardDescription>
               <CategoryChart records={inRange} />
             </Card>
