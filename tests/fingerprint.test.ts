@@ -12,3 +12,10 @@ describe("fingerprint", () => {
     expect(fingerprint(edited)).not.toBe(a);
   });
 });
+
+describe("emissions method", () => {
+  it("is part of the fingerprint, so insights made with an older method show as out of date", async () => {
+    const src = (await import("node:fs")).readFileSync("lib/fingerprint.ts", "utf8");
+    expect(src).toContain("composted-only");
+  });
+});

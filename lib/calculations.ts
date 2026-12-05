@@ -58,10 +58,19 @@ export function netCostSavings(rs: DailyRecord[]): NetSavings {
   };
 }
 
-/** Estimate: diverted tonnes x the factor passed in (the dashboard uses the 0.66 net factor). */
+/** Sum of food waste composted. null if no records. */
+export function compostedKg(rs: DailyRecord[]): number | null {
+  return rs.length ? sum(rs.map((r) => r.compostedKg)) : null;
+}
+
+/**
+ * Estimate: composted tonnes x the factor passed in (the dashboard uses the 0.66 net factor,
+ * which is for composting only). Other verified recovery, such as fish waste sent to a collector,
+ * is not counted: its process and transport emissions are not known (SOP-03).
+ */
 export function emissionsAvoidedT(rs: DailyRecord[], factorTPerT: number): number | null {
-  const d = wasteDivertedKg(rs);
-  return d === null ? null : (d / 1000) * factorTPerT;
+  const c = compostedKg(rs);
+  return c === null ? null : (c / 1000) * factorTPerT;
 }
 
 /** Sum of newly trained inmates. null if no record in range has a value. */

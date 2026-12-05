@@ -121,7 +121,7 @@ Calculate metrics in reusable TypeScript functions, not with the language model.
 | Waste diverted (kg) | Sum of recorded food waste composted and other verified food waste recovery. |
 | Resource recovery rate (%) | Food waste diverted / total generated food waste × 100. Show N/A if denominator is zero. |
 | Net cost savings (RM) | Documented avoided expenditure minus incremental intervention costs. Show N/A when required financial inputs are incomplete. Negative results represent net costs. |
-| Estimated emissions avoided (tCO2e) | Food waste diverted in tonnes × assumed landfill emissions factor, under the stated counterfactual. Updated 5 Dec 2026: diverted tonnes × 0.66 tCO2e/t net (landfill 0.84 minus composting), IPCC Tier 1 defaults from Malaysia's BTR1. An estimate, not verified emissions avoided. |
+| Estimated emissions avoided (tCO2e) | Food waste diverted in tonnes × assumed landfill emissions factor, under the stated counterfactual. Updated 5 Dec 2026: composted tonnes only × 0.66 tCO2e/t net (landfill 0.84 minus composting; other recovery such as fish is not counted), IPCC Tier 1 defaults from Malaysia's BTR1. An estimate, not verified emissions avoided. |
 | Inmates trained | Sum of newly trained inmates, with the officer responsible for avoiding duplicate counts. |
 
 Food waste prevention is tracked separately from diversion: baseline daily waste minus observed average daily waste. Compare equivalent operating conditions where possible; the preliminary baseline is not a validated causal counterfactual.

@@ -24,7 +24,8 @@ export const BASELINE_LABEL =
  * - LANDFILL: methane avoided per tonne of food waste kept out of landfill (gross). Simulator
  *   default, because prevented waste never reaches landfill or a compost heap.
  * - DIVERTED_NET: landfill factor minus the emissions of composting it instead. Dashboard KPI and
- *   AI metrics, because diverted waste is composted or recovered, not prevented.
+ *   AI metrics. Applied to composted waste only; other recovery (for example fish waste sent to a
+ *   collector, SOP-03) is not counted, because its emissions are not known.
  */
 export const LANDFILL_FACTOR_T_PER_T = 0.84;
 export const DIVERTED_NET_FACTOR_T_PER_T = 0.66;

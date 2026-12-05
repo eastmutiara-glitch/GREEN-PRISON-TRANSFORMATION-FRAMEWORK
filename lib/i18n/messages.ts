@@ -202,10 +202,10 @@ export const en = {
     savingsHow:
       "Documented avoided expenditure minus incremental intervention costs. N/A if any day in range is missing either value. A negative result is a net cost.",
     emissionsTitle: "Est. emissions avoided",
-    emissionsNote: (factor: number) => `Net estimate at ${factor} tCO2e per tonne diverted`,
+    emissionsNote: (factor: number) => `Composted waste only, net estimate at ${factor} tCO2e/t`,
     emissionsTag: "Estimate, IPCC Tier 1 defaults (Malaysia BTR1)",
     emissionsHow:
-      "Food waste diverted in tonnes × 0.66 tCO2e per tonne: the landfill methane avoided (0.84) minus the emissions of composting instead. IPCC Tier 1 defaults from Malaysia's BTR1 report. Other verified recovery is counted as if composted. An estimate, not a measured result: the landfill type is not known, so the landfill figure could be 0.56 to 1.40.",
+      "Food waste composted in tonnes × 0.66 tCO2e per tonne: the landfill methane avoided (0.84) minus the emissions of composting instead. IPCC Tier 1 defaults from Malaysia's BTR1 report. Other verified recovery (for example fish waste sent to a collector) is not counted, because its emissions are not known. An estimate, not a measured result: the landfill type is not known, so the landfill figure could be 0.56 to 1.40.",
     trainedTitle: "Inmates trained",
     trainedNone: "No training counts recorded",
     trainedNote: "Newly trained, counted once (aggregate)",
@@ -447,7 +447,7 @@ export const en = {
     limRules: "This example is produced by fixed rules, not by an AI model.",
     limDemo: "The data is synthetic demonstration data, not actual Kajang Prison results.",
     limBaseline: "The 760 kg/day baseline is preliminary and not validated.",
-    limFactor: (factor: number) => `Emissions are an estimate at ${factor} tCO2e per tonne diverted (IPCC Tier 1 defaults, Malaysia BTR1); the landfill type is not known.`,
+    limFactor: (factor: number) => `Emissions are an estimate at ${factor} tCO2e per tonne composted (IPCC Tier 1 defaults, Malaysia BTR1); other recovery such as fish is not counted, and the landfill type is not known.`,
     limReview: "All recommendations need officer review for food safety and security.",
   },
 };
@@ -652,10 +652,10 @@ export const ms: Messages = {
     savingsHow:
       "Perbelanjaan dielakkan yang didokumenkan tolak kos intervensi tambahan. T/B jika mana-mana hari dalam julat tiada salah satu nilai ini. Hasil negatif bermaksud kos bersih.",
     emissionsTitle: "Anggaran pelepasan dielakkan",
-    emissionsNote: (factor) => `Anggaran bersih pada ${factor} tCO2e bagi setiap tan diselamatkan`,
+    emissionsNote: (factor) => `Sisa dikompos sahaja, anggaran bersih pada ${factor} tCO2e/t`,
     emissionsTag: "Anggaran, nilai lalai IPCC Peringkat 1 (BTR1 Malaysia)",
     emissionsHow:
-      "Sisa makanan diselamatkan dalam tan × 0.66 tCO2e bagi setiap tan: metana tapak pelupusan yang dielakkan (0.84) tolak pelepasan daripada pengkomposan. Nilai lalai IPCC Peringkat 1 daripada laporan BTR1 Malaysia. Pemulihan lain yang disahkan dikira seolah-olah dikompos. Ini anggaran, bukan hasil yang diukur: jenis tapak pelupusan tidak diketahui, jadi angka tapak pelupusan boleh jadi 0.56 hingga 1.40.",
+      "Tan sisa makanan yang dikompos × 0.66 tCO2e bagi setiap tan: metana tapak pelupusan yang dielakkan (0.84) tolak pelepasan daripada pengkomposan. Nilai lalai IPCC Peringkat 1 daripada laporan BTR1 Malaysia. Pemulihan lain yang disahkan (contohnya sisa ikan yang dihantar kepada pengutip) tidak dikira, kerana pelepasannya tidak diketahui. Ini anggaran, bukan hasil yang diukur: jenis tapak pelupusan tidak diketahui, jadi angka tapak pelupusan boleh jadi 0.56 hingga 1.40.",
     trainedTitle: "Banduan dilatih",
     trainedNone: "Tiada bilangan latihan direkodkan",
     trainedNote: "Baru dilatih, dikira sekali sahaja (agregat)",
@@ -927,7 +927,7 @@ export const ms: Messages = {
     limRules: "Contoh ini dihasilkan oleh peraturan tetap, bukan oleh model AI.",
     limDemo: "Data ini ialah data demonstrasi sintetik, bukan keputusan sebenar Penjara Kajang.",
     limBaseline: "Garis asas 760 kg/hari adalah awal dan belum disahkan.",
-    limFactor: (factor) => `Pelepasan ialah anggaran pada ${factor} tCO2e bagi setiap tan diselamatkan (nilai lalai IPCC Peringkat 1, BTR1 Malaysia); jenis tapak pelupusan tidak diketahui.`,
+    limFactor: (factor) => `Pelepasan ialah anggaran pada ${factor} tCO2e bagi setiap tan dikompos (nilai lalai IPCC Peringkat 1, BTR1 Malaysia); pemulihan lain seperti ikan tidak dikira, dan jenis tapak pelupusan tidak diketahui.`,
     limReview: "Semua cadangan perlu disemak oleh pegawai dari segi keselamatan makanan dan keselamatan institusi.",
   },
 };

@@ -191,7 +191,7 @@ Pure functions. Full precision inside; rounding only in `lib/format.ts`. Every f
 | `wasteDivertedKg(rs)` | Σ (composted + otherFoodRecovery) | 0 records → "No data" |
 | `recoveryRatePct(rs)` | diverted ÷ total food waste × 100 | denominator 0 → **N/A** |
 | `netCostSavingsRm(rs)` | Σ avoided − Σ intervention cost | any record in range missing either value → **N/A ("incomplete financial inputs")**; negative = net cost |
-| `emissionsAvoidedT(rs, factor)` | diverted kg ÷ 1000 × factor (dashboard: 0.66 net) | labelled "Estimate, IPCC Tier 1 defaults (Malaysia BTR1)" |
+| `emissionsAvoidedT(rs, factor)` | composted kg ÷ 1000 × factor (dashboard: 0.66 net); other recovery not counted | labelled "Estimate, IPCC Tier 1 defaults (Malaysia BTR1)" |
 | `inmatesTrained(rs)` | Σ newlyTrainedInmates | all null → "No data" |
 | `averageDailyWasteKg(rs)` | Σ total ÷ number of recorded days | 0 days → N/A |
 | `preventionVsBaselineKg(rs)` | 760 − average daily waste | shown separately from diversion, never added to it |
@@ -204,12 +204,12 @@ Pure functions. Full precision inside; rounding only in `lib/format.ts`. Every f
 | --- | --- | --- |
 | Preliminary baseline | 760 kg/day (300 / 240 / 160 / 60) | "Preliminary baseline from capstone discussion, subject to validation" |
 | Landfill emissions factor (simulator default, prevented waste) | 0.84 tCO2e per tonne; range 0.56 to 1.40 by landfill type | "Default 0.84: IPCC Tier 1 defaults (Malaysia BTR1)" |
-| Net factor for diverted waste (dashboard KPI 4, AI metrics) | 0.66 tCO2e per tonne (landfill 0.84 minus composting) | "Estimate, IPCC Tier 1 defaults (Malaysia BTR1)" |
+| Net factor for composted waste (dashboard KPI 4, AI metrics; other recovery not counted) | 0.66 tCO2e per tonne (landfill 0.84 minus composting) | "Estimate, IPCC Tier 1 defaults (Malaysia BTR1)" |
 | Avoidable cost per kg | unset | "Not set. Enter an assumption." |
 
 Prevention and diversion are kept apart so the same kilogram is never counted twice.
 
-**Emissions factors (owner-approved 5 Dec 2026).** The earlier 1.2 tCO2e/t was unsourced. The factors now come from Malaysia's first Biennial Transparency Report (BTR1) to the UNFCCC, IPCC Tier 1 defaults, methane GWP 28. The landfill site type is not known, so the figures stay labelled as estimates. Composting uses IPCC Tier 1 defaults (4 g CH4 and 0.24 g N2O per kg; N2O GWP 265), about 0.18 tCO2e/t, so 0.84 − 0.18 ≈ 0.66. Other verified recovery is counted as if composted. A changed factor also changes the insight fingerprint, so insights made with the old factor show as out of date.
+**Emissions factors (owner-approved 5 Dec 2026).** The earlier 1.2 tCO2e/t was unsourced. The factors now come from Malaysia's first Biennial Transparency Report (BTR1) to the UNFCCC, IPCC Tier 1 defaults, methane GWP 28. The landfill site type is not known, so the figures stay labelled as estimates. Composting uses IPCC Tier 1 defaults (4 g CH4 and 0.24 g N2O per kg; N2O GWP 265), about 0.18 tCO2e/t, so 0.84 − 0.18 ≈ 0.66. Only composted waste is counted: other verified recovery (such as fish waste sent to a collector, SOP-03) has unknown process and transport emissions, so no emissions figure is claimed for it. A changed factor also changes the insight fingerprint, so insights made with the old factor show as out of date.
 
 ---
 

@@ -11,8 +11,8 @@ export function fingerprint(records: DailyRecord[]): string {
         r.newlyTrainedInmates].join(","),
     )
     .join("|") +
-    // The emissions factor is part of what an insight says, so a new factor makes old insights out of date.
-    `|f=${DIVERTED_NET_FACTOR_T_PER_T}`;
+    // The emissions method is part of what an insight says, so a new factor or method makes old insights out of date.
+    `|f=${DIVERTED_NET_FACTOR_T_PER_T};composted-only`;
   let h = 0x811c9dc5;
   for (let i = 0; i < canonical.length; i++) {
     h ^= canonical.charCodeAt(i);
