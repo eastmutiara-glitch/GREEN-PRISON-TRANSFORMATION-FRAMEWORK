@@ -73,7 +73,7 @@ export function DashboardHero({
     <section className="hero-bg relative mb-4 overflow-hidden rounded-2xl border border-line shadow-sm lg:min-h-[228px]">
       {/* The picture sits behind the right side only from large screens up, faded towards the text. */}
       <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[48%] lg:block [mask-image:linear-gradient(to_right,transparent,black_25%)]">
-        {HERO_PHOTO ? <Image src={HERO_PHOTO} alt="" fill priority sizes="(min-width: 1024px) 40vw, 1px" className="object-cover object-[center_30%]" /> : <BuildingArt />}
+        {HERO_PHOTO ? <Image src={HERO_PHOTO} alt="" fill sizes="48vw" className="object-cover object-[center_30%]" /> : <BuildingArt />}
       </div>
       <div className="relative flex flex-wrap items-start justify-between gap-x-5 gap-y-3 p-4 md:p-6">
         <div className="max-w-2xl lg:max-w-[54%]">
