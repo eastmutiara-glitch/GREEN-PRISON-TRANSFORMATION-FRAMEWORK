@@ -202,10 +202,10 @@ export const en = {
     savingsHow:
       "Documented avoided expenditure minus incremental intervention costs. N/A if any day in range is missing either value. A negative result is a net cost.",
     emissionsTitle: "Est. emissions avoided",
-    emissionsNote: (factor: number) => `Gross landfill estimate at ${factor} tCO2e/t`,
-    emissionsTag: "Assumption, unvalidated",
+    emissionsNote: (factor: number) => `Net estimate at ${factor} tCO2e per tonne diverted`,
+    emissionsTag: "Estimate, IPCC Tier 1 defaults (Malaysia BTR1)",
     emissionsHow:
-      "Food waste diverted in tonnes × an illustrative, unvalidated landfill emissions factor. Not verified net emissions avoided.",
+      "Food waste diverted in tonnes × 0.66 tCO2e per tonne: the landfill methane avoided (0.84) minus the emissions of composting instead. IPCC Tier 1 defaults from Malaysia's BTR1 report. An estimate, not a measured result: the landfill type is not known, so the landfill figure could be 0.56 to 1.40.",
     trainedTitle: "Inmates trained",
     trainedNone: "No training counts recorded",
     trainedNote: "Newly trained, counted once (aggregate)",
@@ -307,12 +307,12 @@ export const en = {
     cost: "Avoidable cost per kg (RM)",
     costHint: "Assumption. Leave blank until you have a figure.",
     factor: "Landfill emissions factor (tCO2e/t)",
-    factorHint: "Illustrative, unvalidated assumption.",
+    factorHint: "Default 0.84: IPCC Tier 1 defaults (Malaysia BTR1). 0.56 to 1.40 depending on the landfill type.",
     errWhole: "Enter a whole number of 0 or more.",
     errRange: (max?: number) => `Enter a number from 0${max !== undefined ? ` to ${max}` : ""}.`,
     assumptionsTitle: "Assumptions in use.",
     assumptions: (baseline: string, factor: string, cost: string | null) =>
-      ` Baseline ${baseline} kg/day (preliminary). Emissions factor ${factor} tCO2e/t (illustrative). Avoidable cost ${cost ? `RM ${cost}/kg (your assumption)` : "not set"}.`,
+      ` Baseline ${baseline} kg/day (preliminary). Emissions factor ${factor} tCO2e/t (estimate). Avoidable cost ${cost ? `RM ${cost}/kg (your assumption)` : "not set"}.`,
     factorNotSet: "not set",
     resetDefaults: "Reset to defaults",
     resultTitle: "Scenario result",
@@ -325,7 +325,7 @@ export const en = {
     enterCost: "Enter an avoidable cost per kg",
     usesCost: "Uses your cost assumption",
     emissions: "Landfill emissions avoided",
-    illustrative: "Illustrative estimate",
+    illustrative: "Estimate",
     note1:
       "Diversion and composting do not automatically reduce food purchasing costs. Savings assume the cost per kg you enter is truly avoidable.",
     note2: "Prevention and diversion are counted separately, so the same kilogram is not counted twice.",
@@ -447,7 +447,7 @@ export const en = {
     limRules: "This example is produced by fixed rules, not by an AI model.",
     limDemo: "The data is synthetic demonstration data, not actual Kajang Prison results.",
     limBaseline: "The 760 kg/day baseline is preliminary and not validated.",
-    limFactor: (factor: number) => `Emissions use an illustrative, unvalidated factor of ${factor} tCO2e per tonne.`,
+    limFactor: (factor: number) => `Emissions are an estimate at ${factor} tCO2e per tonne diverted (IPCC Tier 1 defaults, Malaysia BTR1); the landfill type is not known.`,
     limReview: "All recommendations need officer review for food safety and security.",
   },
 };
@@ -652,10 +652,10 @@ export const ms: Messages = {
     savingsHow:
       "Perbelanjaan dielakkan yang didokumenkan tolak kos intervensi tambahan. T/B jika mana-mana hari dalam julat tiada salah satu nilai ini. Hasil negatif bermaksud kos bersih.",
     emissionsTitle: "Anggaran pelepasan dielakkan",
-    emissionsNote: (factor) => `Anggaran kasar tapak pelupusan pada ${factor} tCO2e/t`,
-    emissionsTag: "Andaian, belum disahkan",
+    emissionsNote: (factor) => `Anggaran bersih pada ${factor} tCO2e bagi setiap tan diselamatkan`,
+    emissionsTag: "Anggaran, nilai lalai IPCC Peringkat 1 (BTR1 Malaysia)",
     emissionsHow:
-      "Sisa makanan diselamatkan dalam tan × faktor pelepasan tapak pelupusan yang bersifat ilustrasi dan belum disahkan. Bukan pelepasan bersih dielakkan yang telah disahkan.",
+      "Sisa makanan diselamatkan dalam tan × 0.66 tCO2e bagi setiap tan: metana tapak pelupusan yang dielakkan (0.84) tolak pelepasan daripada pengkomposan. Nilai lalai IPCC Peringkat 1 daripada laporan BTR1 Malaysia. Ini anggaran, bukan hasil yang diukur: jenis tapak pelupusan tidak diketahui, jadi angka tapak pelupusan boleh jadi 0.56 hingga 1.40.",
     trainedTitle: "Banduan dilatih",
     trainedNone: "Tiada bilangan latihan direkodkan",
     trainedNote: "Baru dilatih, dikira sekali sahaja (agregat)",
@@ -758,12 +758,12 @@ export const ms: Messages = {
     cost: "Kos boleh dielakkan sekilogram (RM)",
     costHint: "Andaian. Biarkan kosong sehingga anda mempunyai angka.",
     factor: "Faktor pelepasan tapak pelupusan (tCO2e/t)",
-    factorHint: "Andaian ilustrasi, belum disahkan.",
+    factorHint: "Nilai asal 0.84: nilai lalai IPCC Peringkat 1 (BTR1 Malaysia). 0.56 hingga 1.40 bergantung pada jenis tapak pelupusan.",
     errWhole: "Masukkan nombor bulat 0 atau lebih.",
     errRange: (max) => `Masukkan nombor dari 0${max !== undefined ? ` hingga ${max}` : ""}.`,
     assumptionsTitle: "Andaian yang digunakan.",
     assumptions: (baseline, factor, cost) =>
-      ` Garis asas ${baseline} kg/hari (awal). Faktor pelepasan ${factor} tCO2e/t (ilustrasi). Kos boleh dielakkan ${cost ? `RM ${cost}/kg (andaian anda)` : "belum ditetapkan"}.`,
+      ` Garis asas ${baseline} kg/hari (awal). Faktor pelepasan ${factor} tCO2e/t (anggaran). Kos boleh dielakkan ${cost ? `RM ${cost}/kg (andaian anda)` : "belum ditetapkan"}.`,
     factorNotSet: "belum ditetapkan",
     resetDefaults: "Set semula kepada nilai asal",
     resultTitle: "Keputusan senario",
@@ -777,7 +777,7 @@ export const ms: Messages = {
     enterCost: "Masukkan kos boleh dielakkan sekilogram",
     usesCost: "Menggunakan andaian kos anda",
     emissions: "Pelepasan tapak pelupusan dielakkan",
-    illustrative: "Anggaran ilustrasi",
+    illustrative: "Anggaran",
     note1:
       "Penyelamatan sisa dan pengkomposan tidak semestinya mengurangkan kos pembelian makanan. Penjimatan mengandaikan kos sekilogram yang anda masukkan benar-benar boleh dielakkan.",
     note2: "Pencegahan sisa dan sisa diselamatkan dikira berasingan supaya kilogram yang sama tidak dikira dua kali.",
@@ -927,7 +927,7 @@ export const ms: Messages = {
     limRules: "Contoh ini dihasilkan oleh peraturan tetap, bukan oleh model AI.",
     limDemo: "Data ini ialah data demonstrasi sintetik, bukan keputusan sebenar Penjara Kajang.",
     limBaseline: "Garis asas 760 kg/hari adalah awal dan belum disahkan.",
-    limFactor: (factor) => `Pelepasan menggunakan faktor ilustrasi yang belum disahkan, iaitu ${factor} tCO2e bagi setiap tan.`,
+    limFactor: (factor) => `Pelepasan ialah anggaran pada ${factor} tCO2e bagi setiap tan diselamatkan (nilai lalai IPCC Peringkat 1, BTR1 Malaysia); jenis tapak pelupusan tidak diketahui.`,
     limReview: "Semua cadangan perlu disemak oleh pegawai dari segi keselamatan makanan dan keselamatan institusi.",
   },
 };

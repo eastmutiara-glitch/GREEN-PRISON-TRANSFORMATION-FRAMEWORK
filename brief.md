@@ -121,7 +121,7 @@ Calculate metrics in reusable TypeScript functions, not with the language model.
 | Waste diverted (kg) | Sum of recorded food waste composted and other verified food waste recovery. |
 | Resource recovery rate (%) | Food waste diverted / total generated food waste × 100. Show N/A if denominator is zero. |
 | Net cost savings (RM) | Documented avoided expenditure minus incremental intervention costs. Show N/A when required financial inputs are incomplete. Negative results represent net costs. |
-| Estimated emissions avoided (tCO2e) | Food waste diverted in tonnes × assumed landfill emissions factor, under the stated counterfactual. This is a gross illustrative landfill estimate, not verified net emissions avoided. |
+| Estimated emissions avoided (tCO2e) | Food waste diverted in tonnes × assumed landfill emissions factor, under the stated counterfactual. Updated 5 Dec 2026: diverted tonnes × 0.66 tCO2e/t net (landfill 0.84 minus composting), IPCC Tier 1 defaults from Malaysia's BTR1. An estimate, not verified emissions avoided. |
 | Inmates trained | Sum of newly trained inmates, with the officer responsible for avoiding duplicate counts. |
 
 Food waste prevention is tracked separately from diversion: baseline daily waste minus observed average daily waste. Compare equivalent operating conditions where possible; the preliminary baseline is not a validated causal counterfactual.
@@ -150,7 +150,7 @@ Use the following preliminary Kajang baseline from the capstone discussion, subj
 
 Create a small, clearly labelled synthetic dataset covering 28 days to demonstrate charts, manual editing and KPI calculations. All intervention results, financial inputs, recovery quantities and training counts must be explicitly identified as demonstration data. Do not present synthetic records as actual prison performance.
 
-Suggested simulator defaults: 760 kg/day, 30% prevention target, 365 days and 1.2 tCO2e/tonne as an illustrative, unvalidated landfill factor. Leave the avoidable cost per kg unset until an assumption is entered.
+Suggested simulator defaults: 760 kg/day, 30% prevention target, 365 days and 0.84 tCO2e/tonne as the landfill factor (updated 5 Dec 2026 from an unsourced 1.2: Malaysia's first Biennial Transparency Report (BTR1) to the UNFCCC, IPCC Tier 1 defaults, methane GWP 28; an estimate, 0.56 to 1.40 by landfill type). Leave the avoidable cost per kg unset until an assumption is entered.
 
 ## 6. Technical Constraints
 

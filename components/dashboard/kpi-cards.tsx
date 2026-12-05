@@ -8,7 +8,7 @@ import {
   totalGeneratedKg,
   wasteDivertedKg,
 } from "@/lib/calculations";
-import { DEFAULT_EMISSIONS_FACTOR_T_PER_T } from "@/lib/assumptions";
+import { DIVERTED_NET_FACTOR_T_PER_T } from "@/lib/assumptions";
 import { fmtNum, fmtRm } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/client";
 import type { DailyRecord } from "@/lib/types";
@@ -55,7 +55,7 @@ export function KpiCards({ records }: { records: DailyRecord[] }) {
   const total = totalGeneratedKg(records);
   const rate = recoveryRatePct(records);
   const net = netCostSavings(records);
-  const em = emissionsAvoidedT(records, DEFAULT_EMISSIONS_FACTOR_T_PER_T);
+  const em = emissionsAvoidedT(records, DIVERTED_NET_FACTOR_T_PER_T);
   const trained = inmatesTrained(records);
   const { t } = useI18n();
   const k = t.kpi;
@@ -107,7 +107,7 @@ export function KpiCards({ records }: { records: DailyRecord[] }) {
         title={k.emissionsTitle}
         value={em === null ? null : fmtNum(em, 1)}
         unit="tCO2e"
-        note={empty ? noData : k.emissionsNote(DEFAULT_EMISSIONS_FACTOR_T_PER_T)}
+        note={empty ? noData : k.emissionsNote(DIVERTED_NET_FACTOR_T_PER_T)}
         tag={k.emissionsTag}
         how={k.emissionsHow}
       />
