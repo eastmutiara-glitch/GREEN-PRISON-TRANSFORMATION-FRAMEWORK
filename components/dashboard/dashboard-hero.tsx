@@ -25,25 +25,25 @@ function BuildingArt() {
       <circle cx="455" cy="48" r="22" fill="#fff6d6" />
       {/* Shifted left so the date range box, top right, does not cover the tower. */}
       <g transform="translate(-80 0)">
-      {/* main block */}
-      <rect x="150" y="86" width="290" height="120" fill="#c9714f" />
-      <rect x="150" y="80" width="290" height="10" fill="#e9e2d6" />
-      {/* central tower and dome */}
-      <rect x="260" y="50" width="70" height="156" fill="#d27c58" />
-      <path d="M262 52a33 30 0 0 1 66 0z" fill="#3f8f7a" />
-      <rect x="292" y="10" width="6" height="16" fill="#3f8f7a" />
-      <circle cx="295" cy="26" r="7" fill="#3f8f7a" />
-      {/* windows */}
-      {[0, 1, 2].map((row) =>
-        [168, 196, 224, 350, 378, 406].map((x) => (
-          <rect key={`${row}-${x}`} x={x} y={100 + row * 34} width="14" height="22" rx="7" fill="#f4ede2" />
-        )),
-      )}
-      {[0, 1, 2].map((row) => (
-        <rect key={`t${row}`} x="283" y={72 + row * 40} width="24" height="28" rx="12" fill="#f4ede2" />
-      ))}
-      {/* sign wall, blank on purpose */}
-      <rect x="360" y="172" width="140" height="40" rx="3" fill="#3b4652" />
+        {/* main block */}
+        <rect x="150" y="86" width="290" height="120" fill="#c9714f" />
+        <rect x="150" y="80" width="290" height="10" fill="#e9e2d6" />
+        {/* central tower and dome */}
+        <rect x="260" y="50" width="70" height="156" fill="#d27c58" />
+        <path d="M262 52a33 30 0 0 1 66 0z" fill="#3f8f7a" />
+        <rect x="292" y="10" width="6" height="16" fill="#3f8f7a" />
+        <circle cx="295" cy="26" r="7" fill="#3f8f7a" />
+        {/* windows */}
+        {[0, 1, 2].map((row) =>
+          [168, 196, 224, 350, 378, 406].map((x) => (
+            <rect key={`${row}-${x}`} x={x} y={100 + row * 34} width="14" height="22" rx="7" fill="#f4ede2" />
+          )),
+        )}
+        {[0, 1, 2].map((row) => (
+          <rect key={`t${row}`} x="283" y={72 + row * 40} width="24" height="28" rx="12" fill="#f4ede2" />
+        ))}
+        {/* sign wall, blank on purpose */}
+        <rect x="360" y="172" width="140" height="40" rx="3" fill="#3b4652" />
       </g>
       {/* trees and lawn */}
       <rect y="200" width="520" height="20" fill="#7fb069" />

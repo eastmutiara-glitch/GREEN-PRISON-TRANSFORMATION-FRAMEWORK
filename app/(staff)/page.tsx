@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { BarChart3, Leaf } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { BarChart3, Leaf } from "lucide-react";
 import { CategoryChart, topCategory } from "@/components/dashboard/category-chart";
 import { DashboardHero } from "@/components/dashboard/dashboard-hero";
 import { DateRangeFilter } from "@/components/dashboard/date-range-filter";
@@ -71,7 +71,8 @@ export default function DashboardPage() {
             <Card className="rounded-2xl shadow-sm">
               <CardTitle className="flex items-start gap-2 text-xl">
                 <Leaf aria-hidden className="mt-0.5 size-6 shrink-0 text-emerald" />
-                {d.largestSource(t.categories[topCategory(inRange).category])}</CardTitle>
+                {d.largestSource(t.categories[topCategory(inRange).category])}
+              </CardTitle>
               <CardDescription>{d.categoryDescription}</CardDescription>
               <CategoryChart records={inRange} />
             </Card>

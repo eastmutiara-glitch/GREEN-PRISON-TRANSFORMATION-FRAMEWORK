@@ -62,7 +62,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
             aria-current={active ? "page" : undefined}
             className={cn(
               "flex min-h-12 items-center gap-3 border-l-4 border-transparent px-5 font-medium text-slate-100 hover:bg-white/10 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-gold",
-              active && "border-[#7ccf6a] bg-gradient-to-r from-emerald to-emerald-dark font-semibold text-white hover:bg-emerald",
+              active && "border-[#7ccf6a] bg-gradient-to-r from-emerald to-emerald-dark font-semibold text-white",
             )}
           >
             <Icon aria-hidden className="size-5" />

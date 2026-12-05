@@ -52,7 +52,7 @@ function Kpi({
       <p className="mt-2 text-[13px]">{note}</p>
       {tag && <span className="mt-2 self-start rounded-xl bg-black/25 px-2.5 py-1 text-xs font-semibold">{tag}</span>}
       <details className="mt-2 text-[13px]">
-        <summary className="cursor-pointer underline-offset-2 hover:underline focus-visible:outline-3 focus-visible:outline-gold">
+        <summary className="cursor-pointer underline-offset-2 hover:underline focus-visible:outline-3 focus-visible:outline-white">
           {t.kpi.howCalculated}
         </summary>
         <p className="mt-1">{how}</p>
