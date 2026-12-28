@@ -13,6 +13,12 @@ export const BASELINE_BY_CATEGORY_KG_PER_DAY: Record<FoodCategory, number> = {
 
 export const BASELINE_DAILY_KG = 760;
 
+/** Approximate Kajang inmate count reported by officials. Preliminary, not an official census figure. */
+export const BASELINE_INMATES = 8000;
+
+/** Derived: 760 kg / about 8,000 inmates = 95 g. As preliminary as both inputs; not measured. */
+export const WASTE_G_PER_INMATE_PER_DAY = (BASELINE_DAILY_KG * 1000) / BASELINE_INMATES;
+
 export const BASELINE_LABEL =
   "Preliminary baseline from the capstone discussion, subject to validation";
 

@@ -152,6 +152,8 @@ try {
   check("Simulator: 532 kg/day remaining", t.includes("532 kg"));
   await fill("avoidableCostPerKgRm", "2");
   check("Simulator updates instantly", (await text()).includes("RM 166,440"));
+  await fill("inmates", "4000");
+  check("Inmate estimate: 4,000 inmates give 380 kg/day", (await text()).includes("380 kg"));
   await shot("4-simulator");
 
   // 8. AI Advisor with live AI off

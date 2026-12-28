@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   aggregateForAI,
   emissionsAvoidedT,
+  estimateWasteFromInmates,
   filterByRange,
   inmatesTrained,
   netCostSavings,
@@ -49,6 +50,27 @@ describe("simulator", () => {
     expect(simulate({ targetPct: 120, baselineDailyKg: 760, operatingDays: 365, avoidableCostPerKgRm: null, emissionsFactor: 1.2 })).toBeNull();
     expect(simulate({ targetPct: 30, baselineDailyKg: 760, operatingDays: 365.5, avoidableCostPerKgRm: null, emissionsFactor: 1.2 })).toBeNull();
     expect(simulate({ targetPct: 30, baselineDailyKg: -1, operatingDays: 365, avoidableCostPerKgRm: null, emissionsFactor: 1.2 })).toBeNull();
+  });
+});
+
+describe("food waste from number of inmates", () => {
+  it("gives the 760 kg baseline and its category split for about 8,000 inmates at 95 g", () => {
+    expect(a.WASTE_G_PER_INMATE_PER_DAY).toBe(95);
+    const r = estimateWasteFromInmates(a.BASELINE_INMATES, a.WASTE_G_PER_INMATE_PER_DAY)!;
+    expect(r.dailyKg).toBe(760);
+    expect(r.monthlyKg).toBe(22800);
+    expect(r.yearlyKg).toBe(277400);
+    expect(r.byCategoryKg).toEqual(a.BASELINE_BY_CATEGORY_KG_PER_DAY);
+  });
+  it("scales with inmates and rate, and the categories add up to the total", () => {
+    const r = estimateWasteFromInmates(2500, 80)!;
+    expect(r.dailyKg).toBe(200);
+    expect(Object.values(r.byCategoryKg).reduce((x, y) => x + y, 0)).toBeCloseTo(200, 10);
+    expect(estimateWasteFromInmates(0, 95)!.dailyKg).toBe(0);
+  });
+  it("rejects missing or invalid inputs instead of showing zero", () => {
+    for (const [n, g] of [[null, 95], [8000, null], [-1, 95], [10.5, 95], [8000, -1], [NaN, 95]] as const)
+      expect(estimateWasteFromInmates(n, g)).toBeNull();
   });
 });
 

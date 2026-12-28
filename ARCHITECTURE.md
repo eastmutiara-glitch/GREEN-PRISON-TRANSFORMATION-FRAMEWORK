@@ -196,6 +196,7 @@ Pure functions. Full precision inside; rounding only in `lib/format.ts`. Every f
 | `averageDailyWasteKg(rs)` | Σ total ÷ number of recorded days | 0 days → N/A |
 | `preventionVsBaselineKg(rs)` | 760 − average daily waste | shown separately from diversion, never added to it |
 | `simulate(inputs)` | the 5 simulator formulas in brief section 4 | avoidable cost unset → savings show "Enter an assumption" |
+| `estimateWasteFromInmates(inmates, g)` | inmates × grams per inmate per day ÷ 1,000; category split by baseline shares | missing or invalid input → message, not zero |
 | `aggregateForAI(rs)` | totals, category shares, weekly averages, KPI values | sends no raw daily rows |
 
 **Constants and assumptions** sit in one place (`lib/assumptions.ts`), each with a label:
@@ -203,6 +204,7 @@ Pure functions. Full precision inside; rounding only in `lib/format.ts`. Every f
 | Name | Value | Label in the UI |
 | --- | --- | --- |
 | Preliminary baseline | 760 kg/day (300 / 240 / 160 / 60) | "Preliminary baseline from capstone discussion, subject to validation" |
+| Food waste per inmate | 95 g a day (760 kg ÷ about 8,000 inmates), editable | "Preliminary 95 g" |
 | Landfill emissions factor (simulator default, prevented waste) | 0.84 tCO2e per tonne; range 0.56 to 1.40 by landfill type | "Default 0.84: IPCC Tier 1 defaults (Malaysia BTR1)" |
 | Net factor for composted waste (dashboard KPI 4, AI metrics; other recovery not counted) | 0.66 tCO2e per tonne (landfill 0.84 minus composting) | "Estimate, IPCC Tier 1 defaults (Malaysia BTR1)" |
 | Avoidable cost per kg | unset | "Not set. Enter an assumption." |
@@ -279,7 +281,7 @@ Visual style comes from the mockup: navy sidebar, emerald and gold accents, whit
 | **Dashboard** | Date range filter (last 7 / 14 / 28 days / all / custom). 5 KPI cards, each with a "how calculated" tooltip and a state: value, **N/A**, **No data** or **Estimate**. Daily food-waste line vs the 760 kg baseline line. Category breakdown (stacked bars plus totals). Prevention vs baseline shown separately. Latest-insight panel: current, **stale**, or "Generate insights". |
 | **Data Entry** | Form (section 5 rules, messages beside each field). Table of records with edit and delete (confirmation). "Reset to sample data" (confirmation). Demo rows marked with a "Demo" tag. |
 | **AI Advisor** | "Generate insights" button and the 3 preset questions. States: idle, loading, result, error, unavailable, stale. Source badge: **Live AI** or **Example (rule-based, not AI)**. |
-| **Impact Simulator** | Inputs: target %, baseline kg/day, operating days, avoidable cost per kg, emissions factor. Results update instantly. An "Assumptions" box is kept separate from results. A note says: "Scenario only. Not recorded performance. Diversion and composting don't automatically reduce food purchasing costs." |
+| **Impact Simulator** | Top card: number of inmates and grams per inmate give potential waste per day, month and year, by category, and can set the scenario baseline. Scenario inputs: target %, baseline kg/day, operating days, avoidable cost per kg, emissions factor. Results update instantly. An "Assumptions" box is kept separate from results. A note says: "Scenario only. Not recorded performance. Diversion and composting don't automatically reduce food purchasing costs." |
 
 Mockup items the brief places out of scope are left out: institution comparison, extra menu items and the export button.
 

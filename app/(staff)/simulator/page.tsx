@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { InmateEstimate } from "@/components/simulator/inmate-estimate";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
@@ -74,6 +75,7 @@ export default function SimulatorPage() {
   return (
     <>
       <PageHeader title={m.title} description={m.description} />
+      <InmateEstimate onUseBaseline={(kg) => setV((s) => ({ ...s, baselineDailyKg: kg }))} />
       <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
         <Card>
           <CardTitle>{m.inputsTitle}</CardTitle>
