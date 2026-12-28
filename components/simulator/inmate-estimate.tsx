@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
-import { BASELINE_INMATES, FOOD_CATEGORIES, WASTE_G_PER_INMATE_PER_DAY } from "@/lib/assumptions";
+import { BASELINE_INMATES, BASELINE_ITEMS, WASTE_G_PER_INMATE_PER_DAY } from "@/lib/assumptions";
 import { estimateWasteFromInmates } from "@/lib/calculations";
 import { fmtNum } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/client";
@@ -81,10 +81,12 @@ export function InmateEstimate({ onUseBaseline }: { onUseBaseline: (dailyKg: str
                 </dl>
                 <h3 className="mt-3 text-sm font-semibold">{m.byCategory}</h3>
                 <dl className="mt-1 grid gap-x-6 text-sm sm:grid-cols-2">
-                  {FOOD_CATEGORIES.map((c) => (
-                    <div key={c} className="flex justify-between gap-3 border-b border-line py-1">
-                      <dt className="text-muted">{t.categories[c]}</dt>
-                      <dd className="font-semibold whitespace-nowrap">{fmtNum(r.byCategoryKg[c])} kg</dd>
+                  {BASELINE_ITEMS.map(({ item, weighed }) => (
+                    <div key={item} className="flex justify-between gap-3 border-b border-line py-1">
+                      <dt className="text-muted">
+                        {m.items[item]} <span className={weighed ? "font-semibold text-emerald" : ""}>({weighed ? m.weighed : m.assumed})</span>
+                      </dt>
+                      <dd className="font-semibold whitespace-nowrap">{fmtNum(r.byItemKg[item])} kg</dd>
                     </div>
                   ))}
                 </dl>
@@ -98,7 +100,8 @@ export function InmateEstimate({ onUseBaseline }: { onUseBaseline: (dailyKg: str
             disabled={!r}
             onClick={() => {
               if (!r) return;
-              onUseBaseline(String(Number(r.dailyKg.toFixed(1))));
+              // Whole kg: the rate is a rounded estimate, so 6,000 inmates should give 760, not 760.2.
+              onUseBaseline(String(Number(r.dailyKg.toFixed(r.dailyKg >= 100 ? 0 : 1))));
               setUsed(fmtNum(r.dailyKg));
             }}
           >

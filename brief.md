@@ -138,15 +138,17 @@ Use RM, kg, tonnes and tCO2e consistently. Do not silently replace missing input
 
 ## 5. Initial Dataset
 
-Use the following preliminary Kajang baseline from the capstone discussion, subject to validation:
+Use the following preliminary Kajang baseline (updated 28 Dec 2026 with the owner's figures for 18 Sept 2026, 6,000 inmates). It is an estimate: only 201 kg was weighed, on one day.
 
-| Food waste category | kg/day |
-| --- | ---: |
-| Vegetable preparation | 300 |
-| Fish preparation | 240 |
-| Rice | 160 |
-| Leftover vegetables | 60 |
-| **Total** | **760** |
+| Food waste category | kg/day | Basis |
+| --- | ---: | --- |
+| Leftover rice | 149 | Weighed (94 lunch, 55 dinner) |
+| Leftover vegetables | 52 | Weighed (25 lunch, 27 dinner) |
+| Vegetable preparation | 300 | Assumed 15% of 2,000 kg |
+| Chicken preparation | 78 | Assumed 13% of 600 kg |
+| Fish preparation | 60 | Assumed 10% of 600 kg |
+| Fruit | 121 | Assumed about 6.7% of 1,800 kg, set to match 126.7 g per inmate; not a sourced average |
+| **Total** | **760** | 126.7 g per inmate, of which 33.5 g weighed |
 
 Create a small, clearly labelled synthetic dataset covering 28 days to demonstrate charts, manual editing and KPI calculations. All intervention results, financial inputs, recovery quantities and training counts must be explicitly identified as demonstration data. Do not present synthetic records as actual prison performance.
 

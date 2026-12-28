@@ -1,26 +1,32 @@
 import type { FoodCategory } from "./types";
 
 /**
- * Preliminary Kajang baseline from the capstone discussion (brief section 5).
- * Subject to validation. Not a validated counterfactual.
+ * Kajang baseline day, 18 Sept 2026: 6,000 inmates. PRELIMINARY ESTIMATE.
+ * Only leftover rice and vegetables were weighed (201 kg, lunch and dinner, one day).
+ * The rest is food prepared that day x an assumed waste share; none of it was weighed.
+ * The fruit figure is set so that the total matches the owner's 126.7 g per inmate. It is
+ * not a sourced average.
  */
-export const BASELINE_BY_CATEGORY_KG_PER_DAY: Record<FoodCategory, number> = {
-  vegetablePrepKg: 300,
-  fishPrepKg: 240,
-  riceKg: 160,
-  leftoverVegKg: 60,
-};
+export const BASELINE_INMATES = 6000;
+
+export type BaselineItem = "leftoverRice" | "leftoverVeg" | "vegetablePrep" | "chickenPrep" | "fishPrep" | "fruit";
+
+export const BASELINE_ITEMS: { item: BaselineItem; kg: number; weighed: boolean }[] = [
+  { item: "leftoverRice", kg: 149, weighed: true }, // 94 lunch + 55 dinner
+  { item: "leftoverVeg", kg: 52, weighed: true }, // 25 lunch + 27 dinner
+  { item: "vegetablePrep", kg: 300, weighed: false }, // 15% of 2,000 kg
+  { item: "chickenPrep", kg: 78, weighed: false }, // 13% of 600 kg
+  { item: "fishPrep", kg: 60, weighed: false }, // 10% of 600 kg
+  { item: "fruit", kg: 121, weighed: false }, // about 6.7% of 1,800 kg
+];
 
 export const BASELINE_DAILY_KG = 760;
 
-/** Approximate Kajang inmate count reported by officials. Preliminary, not an official census figure. */
-export const BASELINE_INMATES = 8000;
+/** 760 kg / 6,000 inmates, rounded to 0.1 g. */
+export const WASTE_G_PER_INMATE_PER_DAY = 126.7;
 
-/** Derived: 760 kg / about 8,000 inmates = 95 g. As preliminary as both inputs; not measured. */
-export const WASTE_G_PER_INMATE_PER_DAY = (BASELINE_DAILY_KG * 1000) / BASELINE_INMATES;
-
-export const BASELINE_LABEL =
-  "Preliminary baseline from the capstone discussion, subject to validation";
+/** The weighed part only: 201 kg / 6,000 inmates. */
+export const WEIGHED_G_PER_INMATE_PER_DAY = 33.5;
 
 /**
  * Emissions factors (owner-approved 5 Dec 2026), from Malaysia's first Biennial Transparency

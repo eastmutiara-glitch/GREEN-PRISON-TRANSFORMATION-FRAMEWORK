@@ -203,8 +203,8 @@ Pure functions. Full precision inside; rounding only in `lib/format.ts`. Every f
 
 | Name | Value | Label in the UI |
 | --- | --- | --- |
-| Preliminary baseline | 760 kg/day (300 / 240 / 160 / 60) | "Preliminary baseline from capstone discussion, subject to validation" |
-| Food waste per inmate | 95 g a day (760 kg ÷ about 8,000 inmates), editable | "Preliminary 95 g" |
+| Preliminary baseline | 760 kg/day for 6,000 inmates, 18 Sept 2026 (weighed: rice 149, vegetables 52; assumed: vegetable preparation 300, chicken 78, fish 60, fruit 121) | "Preliminary estimate. Only 201 of the 760 kg was weighed" |
+| Food waste per inmate | 126.7 g a day (760 kg ÷ 6,000 inmates), editable; 33.5 g of it weighed | "Preliminary estimate 126.7 g" |
 | Landfill emissions factor (simulator default, prevented waste) | 0.84 tCO2e per tonne; range 0.56 to 1.40 by landfill type | "Default 0.84: IPCC Tier 1 defaults (Malaysia BTR1)" |
 | Net factor for composted waste (dashboard KPI 4, AI metrics; other recovery not counted) | 0.66 tCO2e per tonne (landfill 0.84 minus composting) | "Estimate, IPCC Tier 1 defaults (Malaysia BTR1)" |
 | Avoidable cost per kg | unset | "Not set. Enter an assumption." |

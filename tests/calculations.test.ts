@@ -54,18 +54,26 @@ describe("simulator", () => {
 });
 
 describe("food waste from number of inmates", () => {
-  it("gives the 760 kg baseline and its category split for about 8,000 inmates at 95 g", () => {
-    expect(a.WASTE_G_PER_INMATE_PER_DAY).toBe(95);
+  it("gives the 760 kg baseline and its category split for 6,000 inmates at 126.7 g", () => {
+    expect(a.BASELINE_ITEMS.reduce((t, i) => t + i.kg, 0)).toBe(a.BASELINE_DAILY_KG);
+    expect(a.WASTE_G_PER_INMATE_PER_DAY).toBeCloseTo((a.BASELINE_DAILY_KG * 1000) / a.BASELINE_INMATES, 1);
     const r = estimateWasteFromInmates(a.BASELINE_INMATES, a.WASTE_G_PER_INMATE_PER_DAY)!;
-    expect(r.dailyKg).toBe(760);
-    expect(r.monthlyKg).toBe(22800);
-    expect(r.yearlyKg).toBe(277400);
-    expect(r.byCategoryKg).toEqual(a.BASELINE_BY_CATEGORY_KG_PER_DAY);
+    expect(Math.round(r.dailyKg)).toBe(760);
+    expect(r.monthlyKg).toBeCloseTo(r.dailyKg * 30, 6);
+    expect(r.yearlyKg).toBeCloseTo(r.dailyKg * 365, 6);
+    for (const { item, kg } of a.BASELINE_ITEMS) expect(Math.round(r.byItemKg[item])).toBe(kg);
+  });
+  it("marks only leftover rice and vegetables as weighed: 201 kg, 33.5 g per inmate", () => {
+    const weighed = a.BASELINE_ITEMS.filter((i) => i.weighed);
+    expect(weighed.map((i) => i.item)).toEqual(["leftoverRice", "leftoverVeg"]);
+    const kg = weighed.reduce((t, i) => t + i.kg, 0);
+    expect(kg).toBe(201);
+    expect((kg * 1000) / a.BASELINE_INMATES).toBe(a.WEIGHED_G_PER_INMATE_PER_DAY);
   });
   it("scales with inmates and rate, and the categories add up to the total", () => {
     const r = estimateWasteFromInmates(2500, 80)!;
     expect(r.dailyKg).toBe(200);
-    expect(Object.values(r.byCategoryKg).reduce((x, y) => x + y, 0)).toBeCloseTo(200, 10);
+    expect(Object.values(r.byItemKg).reduce((x, y) => x + y, 0)).toBeCloseTo(200, 10);
     expect(estimateWasteFromInmates(0, 95)!.dailyKg).toBe(0);
   });
   it("rejects missing or invalid inputs instead of showing zero", () => {
