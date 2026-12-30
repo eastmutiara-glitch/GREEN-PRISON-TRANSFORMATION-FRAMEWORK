@@ -67,17 +67,17 @@ beforeEach(() => {
 describe("/api/insights", () => {
   it("returns 401 when signed out, for GET and POST", async () => {
     state.access = signedOut;
-    expect((await GET()).status).toBe(401);
+    expect((await GET(new Request("http://x/api/insights"))).status).toBe(401);
     expect((await POST(new Request("http://x/api/insights", { method: "POST", body: "{}" }))).status).toBe(401);
   });
   it("returns 403 for an account with no role", async () => {
     state.access = { ok: false, reason: "no-role" };
-    expect((await GET()).status).toBe(403);
+    expect((await GET(new Request("http://x/api/insights"))).status).toBe(403);
   });
   it("lets every staff role through to the normal checks", async () => {
     for (const role of ["officer", "director", "admin"] as const) {
       state.access = staff(role);
-      expect((await GET()).status).toBe(200);
+      expect((await GET(new Request("http://x/api/insights"))).status).toBe(200);
       // Live AI is off, so the normal pipeline answers 503.
       expect((await POST(new Request("http://x/api/insights", { method: "POST", body: "{}" }))).status).toBe(503);
     }

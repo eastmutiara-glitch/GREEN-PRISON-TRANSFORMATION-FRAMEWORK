@@ -100,7 +100,7 @@ const CASES: { name: string; permission: Permission; call: () => Promise<unknown
   { name: "setRoleAction", permission: "manageUsers", call: () => admin.setRoleAction(null, fd({ userId: "u-9", role: "director" })) },
   { name: "setDisabledAction", permission: "manageUsers", call: () => admin.setDisabledAction(null, fd({ userId: "u-9", disabled: "true" })) },
   { name: "setPasswordAction", permission: "manageUsers", call: () => admin.setPasswordAction(null, fd({ userId: "u-9", password: "y".repeat(16) })) },
-  { name: "GET /api/insights", permission: "generateInsights", call: () => insightsRoute.GET() },
+  { name: "GET /api/insights", permission: "generateInsights", call: () => insightsRoute.GET(new Request("http://x/api/insights")) },
   // Live AI is off in tests, so an allowed POST stops at 503 and costs nothing.
   { name: "POST /api/insights", permission: "generateInsights", call: () => insightsRoute.POST(post()) },
 ];

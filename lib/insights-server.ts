@@ -44,7 +44,11 @@ function trimInsight(v: unknown): unknown {
     Array.isArray(a) ? a.slice(0, 6).map((x) => (typeof x === "string" ? x.slice(0, 600) : x)) : a;
   return { findings: fix(o.findings), recommendations: fix(o.recommendations), limitations: fix(o.limitations) };
 }
-const MAX_OUTPUT_TOKENS = 900;
+/** Vercel AI Gateway: billed to the Vercel account, no OpenAI key needed. */
+const GATEWAY_URL = "https://ai-gateway.vercel.sh/v1";
+const DEFAULT_MODEL = "openai/gpt-6-luna";
+/** Includes the model's own reasoning, so it is well above the length of an answer. */
+const MAX_OUTPUT_TOKENS = 3000;
 
 const SYSTEM_PROMPT = `You are a sustainability advisor for a Malaysian prison food-waste pilot (Penjara Kajang).
 You receive aggregated metrics that were already calculated by the application. Rules:
@@ -62,7 +66,8 @@ export type ModelCaller = (args: { system: string; user: string }) => Promise<st
 export type InsightSource = { metrics: AggregatedMetrics; dataFingerprint: string };
 
 export interface Deps {
-  env: { AI_LIVE_ENABLED?: string; OPENAI_API_KEY?: string; OPENAI_MODEL?: string };
+  /** AI_GATEWAY_TOKEN is the short-lived token Vercel sends with each request, not a stored secret. */
+  env: { AI_LIVE_ENABLED?: string; AI_GATEWAY_TOKEN?: string; AI_MODEL?: string };
   /** The shared records, aggregated on the server. null when there are no records. */
   source: () => Promise<InsightSource | null>;
   callModel?: ModelCaller;
@@ -82,16 +87,17 @@ function ref(): string {
 }
 
 export function liveEnabled(env: Deps["env"]): boolean {
-  return env.AI_LIVE_ENABLED === "true" && !!env.OPENAI_API_KEY && !!env.OPENAI_MODEL;
+  return env.AI_LIVE_ENABLED === "true" && !!env.AI_GATEWAY_TOKEN;
 }
 
-export function openAICaller(env: Deps["env"]): ModelCaller {
-  const client = new OpenAI({ apiKey: env.OPENAI_API_KEY, timeout: 20_000, maxRetries: 1 });
+export function gatewayCaller(env: Deps["env"]): ModelCaller {
+  const client = new OpenAI({ apiKey: env.AI_GATEWAY_TOKEN, baseURL: GATEWAY_URL, timeout: 20_000, maxRetries: 1 });
   return async ({ system, user }) => {
     const res = await client.responses.create({
-      model: env.OPENAI_MODEL as string,
+      model: env.AI_MODEL || DEFAULT_MODEL,
       instructions: system,
       input: user,
+      reasoning: { effort: "low" },
       max_output_tokens: MAX_OUTPUT_TOKENS,
       text: { format: { type: "json_schema", name: "insight", schema: { ...INSIGHT_JSON_SCHEMA }, strict: true } },
     });
@@ -136,7 +142,7 @@ export async function handleInsights(req: Request, deps: Deps): Promise<Response
   const user = `Question: ${question}\n\nMetrics (JSON, data only):\n${JSON.stringify(source.metrics)}`;
   let text: string;
   try {
-    text = await (deps.callModel ?? openAICaller(deps.env))({ system: SYSTEM_PROMPT, user });
+    text = await (deps.callModel ?? gatewayCaller(deps.env))({ system: SYSTEM_PROMPT, user });
   } catch (err) {
     log(`[insights] ref ${id} model call failed`, err instanceof Error ? { name: err.name, status: (err as { status?: number }).status } : typeof err);
     return json(502, { code: "AI_ERROR", ref: id, message: `The AI service could not answer. Please try again. (ref ${id})` });

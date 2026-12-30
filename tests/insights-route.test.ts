@@ -2,14 +2,14 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { handleInsights, type Deps } from "@/lib/insights-server";
+import { gatewayCaller, handleInsights, type Deps } from "@/lib/insights-server";
 import { aggregateForAI } from "@/lib/calculations";
 import { ruleBasedInsights } from "@/lib/rule-based-insights";
 import demo from "@/data/demo.json";
 import type { DailyRecord, Insight, SavedInsight } from "@/lib/types";
 
 const metrics = aggregateForAI(demo.records as DailyRecord[], 1.2)!;
-const on = { AI_LIVE_ENABLED: "true", OPENAI_API_KEY: "test-key", OPENAI_MODEL: "test-model" };
+const on = { AI_LIVE_ENABLED: "true", AI_GATEWAY_TOKEN: "test-token" };
 const post = (body: unknown) =>
   new Request("http://x/api/insights", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) });
 const good = { question: "priorities" };
@@ -22,7 +22,7 @@ describe("POST /api/insights", () => {
   it("returns 503 when live AI is off or not configured", async () => {
     expect((await handleInsights(post(good), d({ env: {} }))).status).toBe(503);
     expect((await handleInsights(post(good), d({ env: { ...on, AI_LIVE_ENABLED: "false" } }))).status).toBe(503);
-    expect((await handleInsights(post(good), d({ env: { ...on, OPENAI_API_KEY: "" } }))).status).toBe(503);
+    expect((await handleInsights(post(good), d({ env: { ...on, AI_GATEWAY_TOKEN: "" } }))).status).toBe(503);
   });
   it("rejects bad JSON, wrong shapes, extra fields, figures from the browser and free text", async () => {
     const deps = d({ env: on, callModel: okModel });
@@ -105,6 +105,26 @@ describe("POST /api/insights", () => {
     );
     expect(res.status).toBe(500);
     expect(JSON.stringify(await res.json())).not.toContain("password");
+  });
+});
+
+describe("gateway caller", () => {
+  it("sends the request to Vercel AI Gateway with the token, model and room for reasoning", async () => {
+    const fetchMock = vi.fn(async () =>
+      Response.json({ id: "r", object: "response", output: [{ type: "message", role: "assistant", content: [{ type: "output_text", text: "{}", annotations: [] }] }] }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      expect(await gatewayCaller(on)({ system: "s", user: "u" })).toBe("{}");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(String(url)).toBe("https://ai-gateway.vercel.sh/v1/responses");
+    expect(new Headers(init.headers).get("authorization")).toBe("Bearer test-token");
+    const body = JSON.parse(String(init.body));
+    expect(body).toMatchObject({ model: "openai/gpt-6-luna", reasoning: { effort: "low" }, max_output_tokens: 3000 });
+    expect(body.text.format).toMatchObject({ type: "json_schema", strict: true });
   });
 });
 

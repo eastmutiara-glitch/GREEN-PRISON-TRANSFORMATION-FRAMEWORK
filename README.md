@@ -41,15 +41,15 @@ npm run dev                  # open http://localhost:3000
 | Variable | Where | Default | Purpose |
 | --- | --- | --- | --- |
 | `AI_LIVE_ENABLED` | Server only | `false` | Live AI runs only when this is exactly `true` |
-| `OPENAI_API_KEY` | Server only | none | OpenAI key. Never commit it and never prefix it with `NEXT_PUBLIC_` |
-| `OPENAI_MODEL` | Server only | none | The OpenAI model id to use |
+| `VERCEL_OIDC_TOKEN` | Local only | none | From `vercel env pull`. On Vercel the token comes with each request, so there is no AI key to store |
+| `AI_MODEL` | Server only | `openai/gpt-6-luna` | Vercel AI Gateway model id |
 | `DATABASE_URL` | Server only | none | Neon connection string (see below) |
 | `NEON_AUTH_BASE_URL` | Server only | none | Neon Auth URL of the same Neon branch as `DATABASE_URL` |
 | `NEON_AUTH_COOKIE_SECRET` | Server only | none | 32+ random characters (`openssl rand -base64 32`), different per environment |
 
 Without `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET` the app stays closed: every page sends you to the sign-in page, which says sign-in is not set up.
 
-**Live AI is off by default. Do not set `AI_LIVE_ENABLED=true` on the public Vercel deployment.** Live AI requests are counted in the database (10 per person per hour, 100 for all staff per day), but the model choice (D2) is still open. Switch live AI on only with the owner's OK, and set a monthly spending limit in your OpenAI account first.
+**Live AI is off by default. Do not set `AI_LIVE_ENABLED=true` on the public Vercel deployment.** Live AI requests are counted in the database (10 per person per hour, 100 for all staff per day), and run through Vercel AI Gateway, billed to the project's Vercel account. Switch live AI on only with the owner's OK. Test it on a preview first, leave auto-reload off, and set an AI Gateway budget.
 
 ## Database (v1.1, in progress)
 

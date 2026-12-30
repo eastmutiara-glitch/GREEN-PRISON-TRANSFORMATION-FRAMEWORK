@@ -31,13 +31,13 @@
 │   1. Live-AI switch (AI_LIVE_ENABLED)        off → 503 "unavailable"    │
 │   2. Size limit + Zod validation             bad → 400                  │
 │   3. Rate limit (see section 11, D1)         over → 429                 │
-│   4. Call OpenAI with fixed system prompt + metrics, capped output      │
+│   4. Call AI Gateway with fixed system prompt + metrics, capped output  │
 │   5. Validate the reply's shape              bad → 502                  │
 │   6. Safe error: user sees message + ref; detail goes to Vercel logs    │
-│  Secrets: OPENAI_API_KEY (server-only env var)                          │
+│  AI access: Vercel OIDC token, sent with each request (no stored key)   │
 └───────────────────────────────┬─────────────────────────────────────────┘
                                 ▼
-                         OpenAI API (outside service)
+                         Vercel AI Gateway (outside service)
 ```
 
 There is one server route. Everything else runs in the browser. There is no database, no sign-in and no user accounts. All of these are out of scope in the brief.
@@ -53,7 +53,7 @@ There is one server route. Everything else runs in the browser. There is no data
 | US04: five KPIs | `KpiCards` reading `lib/calculations.ts` | Browser |
 | US05: trends and category breakdown | `WasteTrendChart` (daily vs 1,053 kg baseline), `CategoryChart` | Browser |
 | Recalculate on record or date change | Every view derives from `records` + `dateRange`; nothing is cached | Browser |
-| US06: AI insights | `/ai-advisor` → `POST /api/insights` → OpenAI | **Server** |
+| US06: AI insights | `/ai-advisor` → `POST /api/insights` → Vercel AI Gateway | **Server** |
 | Latest insight on the dashboard; stale when data changes | Insight saved with a fingerprint of the data it used; compared on each render | Browser |
 | US07: simulate targets | `/simulator`, pure functions, no AI call | Browser |
 | KPI logic in TypeScript, not the AI | `lib/calculations.ts` with unit tests; the AI only receives the results | Browser (shared code) |
@@ -95,7 +95,7 @@ lib/
   store.tsx               React context + useStore hook
   fingerprint.ts          stable hash of the data an insight was made from
   insights-schema.ts      AI request schema, preset questions, output JSON schema
-  insights-server.ts      server-only AI pipeline (checks, OpenAI call, safe errors)
+  insights-server.ts      server-only AI pipeline (checks, AI Gateway call, safe errors)
   rule-based-insights.ts  labelled offline example
   format.ts               rounding for display only (kg, t, RM, %, tCO2e)
 data/
@@ -240,10 +240,10 @@ Free-text questions are **not** accepted in v1. Using only the three preset ques
 
 ### Processing
 
-1. If `AI_LIVE_ENABLED !== "true"` or there is no `OPENAI_API_KEY`, return **503** `{ code: "AI_UNAVAILABLE" }`. The page then offers the labelled rule-based example.
+1. If `AI_LIVE_ENABLED !== "true"` or there is no Vercel OIDC token, return **503** `{ code: "AI_UNAVAILABLE" }`. The page then offers the labelled rule-based example.
 2. Size check, then Zod check, then **400** if either fails. Since ticket 17 the request carries only the preset question: the server reads the shared records and calculates the metrics itself, so a caller cannot send made-up figures.
 3. Rate limit, then **429** if over the limit (see D1). Since ticket 17 this is counted in Postgres: 10 requests per person per hour and 100 for all staff together per day. Each request is written before it is counted, and refused requests count too.
-4. Call OpenAI with `OPENAI_MODEL`, a fixed system prompt, the metrics as data, a timeout of about 20 s and capped output tokens. Request JSON output in the shape `{ findings[], recommendations[], limitations[] }`.
+4. Call Vercel AI Gateway (OpenAI Responses API) with `AI_MODEL` or the default `openai/gpt-6-luna`, a fixed system prompt, the metrics as data, a timeout of about 20 s and capped output tokens. Request JSON output in the shape `{ findings[], recommendations[], limitations[] }`.
 5. Validate that shape with Zod. If it doesn't match, return **502**.
 6. Since ticket 17: save the answer in `insights` as the latest shared insight and return it.
 6. Return **200** with the insight.
@@ -291,10 +291,10 @@ Mockup items the brief places out of scope are left out: institution comparison,
 
 | Threat | This app |
 | --- | --- |
-| Secret exposure | `OPENAI_API_KEY` only in Vercel env vars; never `NEXT_PUBLIC_`; `.env*` in `.gitignore`; a build check searches the client bundle for the key name |
+| Secret exposure | No stored AI key: a short-lived Vercel OIDC token is read on the server; never `NEXT_PUBLIC_`; `.env*` in `.gitignore`; a build check searches the client bundle for the key name |
 | Open endpoint | `/api/insights` is treated as public: switch, size limit, Zod, rate limit, capped output |
 | Unvalidated input | Zod on the server; 16 KB body limit; preset questions only |
-| AI cost runaway | Live AI off by default; max output tokens; OpenAI account spending limit (set by the owner) |
+| AI cost runaway | Live AI off by default; max output tokens; AI Gateway budget, auto-reload off (set by the owner) |
 | Prompt injection / unsafe output | No free text in; output shape validated; shown as plain text only |
 | Information leakage | Generic messages + ref codes; stack traces only in logs |
 | Sensitive data | Synthetic, aggregate data only; no personal fields exist in the model |
@@ -309,8 +309,8 @@ Decisions recorded 3 Dec 2026, from the project owner's approval of the recommen
 
 | ID | Decision | Status | Effect |
 | --- | --- | --- | --- |
-| D1 | Rate limiting for live AI | **Decided: option A** | Live AI stays off on the public site. Switch it on only for a supervised demo, with an OpenAI spending cap set first |
-| D2 | OpenAI model | **Deferred** until a live demo is planned | Live AI cannot be switched on until a model is chosen. Tickets 13 and 14 test with live AI off |
+| D1 | Rate limiting for live AI | **Decided: option A** | Live AI stays off on the public site. Switch it on only for a supervised demo, with an AI Gateway budget set first |
+| D2 | AI provider and model | **Decided 31 Dec 2026:** Vercel AI Gateway, `openai/gpt-6-luna` | Test on a preview before switching on live AI |
 | D3 | Independent code review | **Decided:** ChatGPT Codex if available, otherwise a fresh review session labelled as a weaker check | Ticket 11 |
 | D4 | GitHub repository | **Decided:** the owner's existing **public** repo `eastmutiara-glitch/GREEN-PRISON-TRANSFORMATION-FRAMEWORK` (replaces the earlier private-repo plan) | Ticket 12 pushes the code there. Anyone can read it, so it must never hold secrets or prison data |
 | D5 | Database | **Decided:** Neon Postgres, Singapore region. Created directly in Neon, not through the Vercel integration (see D5 update) | Tickets 14 to 18 |
@@ -322,11 +322,11 @@ Decisions recorded 3 Dec 2026, from the project owner's approval of the recommen
 **D1 update for v1.1.** Once the database exists, AI request counts can live in Postgres (book 4.4: "rate limiting lives in the database"). Ticket 17 adds a per-user limit there, which is an effective limit. Live AI still stays off until D2 is decided and a spending cap is set.
 
 **D1. Rate limiting for live AI.** The brief requires effective server-side rate limits. The book (4.4) says counts must sit in shared storage, because Vercel runs many short-lived copies that share no memory. The built route has a per-instance limiter (5 requests per minute). That only slows down one runaway client and is **not** an effective public limit. Options:
-- **A (chosen):** live AI **off** on the public deployment (`AI_LIVE_ENABLED=false`). Switch it on only for a supervised demo, with an OpenAI spending cap. The brief explicitly allows this.
+- **A (chosen):** live AI **off** on the public deployment (`AI_LIVE_ENABLED=false`). Switch it on only for a supervised demo, with an AI Gateway budget. The brief explicitly allows this.
 - **B:** add a free-tier Redis store (for example Upstash) only for rate-limit counters. This adds one outside service and one more secret.
 - **C:** a Vercel firewall rate-limit rule, if your Vercel plan includes it. Check this before relying on it.
 
-**D2. OpenAI model.** The model is read from `OPENAI_MODEL`. No model is fixed in the code. Choose one before live AI is switched on. I'll check the current OpenAI model list and recommend one when you're ready. Until then, tickets 13 and 14 test the AI Advisor with live AI off, using the labelled rule-based example.
+**D2. AI provider and model (decided 31 Dec 2026).** The owner chose Vercel AI Gateway. The default model is `openai/gpt-6-luna`, the cheapest one checked (US$0.10 in / US$0.50 out per million tokens, Dec 2026). `AI_MODEL` changes it. It has not been tested with a real request yet.
 
 **D3. Independent code review (book 4.7).** The book wants a model from a different company, such as ChatGPT Codex, to review the diff. If you don't have one, a fresh review session is the fallback. It is a weaker check, and its report will say so.
 
@@ -360,7 +360,7 @@ Decisions recorded 3 Dec 2026, from the project owner's approval of the recommen
 ## 12. Testing and definition of done
 
 - **Unit tests (Vitest):** every calculation, including the acceptance check that 30% of 760 kg/day gives 228 prevented and 532 remaining. Also N/A cases, negative net savings, and all validation rules.
-- **Route tests:** 503 when off, 400 for bad input, 200 shape with a mocked OpenAI client, and safe 500.
+- **Route tests:** 503 when off, 400 for bad input, 200 shape with a mocked model call, and safe 500.
 - **Storage tests:** corrupt JSON, wrong version, unavailable storage.
 - **Browser smoke test** (`npm run smoke`): 24 checks across the four pages, including add, edit, delete, reset, persistence, the simulator acceptance check, AI-off state, stale insight, 404 page and phone layout. Current result: 24/24 on the production build (local).
 - **Bundle check** (`npm run check:bundle`): fails if a secret reaches the browser.
@@ -379,8 +379,7 @@ Environment variables:
 
 | Name | Where | Default |
 | --- | --- | --- |
-| `OPENAI_API_KEY` | Vercel (server) | none |
-| `OPENAI_MODEL` | Vercel (server) | see D2 |
+| `AI_MODEL` | Vercel (server) | `openai/gpt-6-luna` |
 | `AI_LIVE_ENABLED` | Vercel (server) | `false` |
 | `DATABASE_URL` | Vercel (server), set by the owner: Production = Neon `main`, Preview/Development = Neon `dev` | pooled connection string, never in code or Git |
 | `DATABASE_URL_UNPOOLED` | Optional, not set yet | direct (unpooled) connection string, preferred by `npm run db:migrate` when present |
@@ -440,7 +439,7 @@ pages, forms, charts  ── request ─►  session check (Neon Auth)  ──�
                                     Zod validation
                                     Drizzle queries (values sent separately) ─►  app tables (below)
                                     calculations.ts (unchanged)
-                                    AI route + DB rate limit ──► OpenAI
+                                    AI route + DB rate limit ──► Vercel AI Gateway
 ```
 
 - **Unchanged:** `lib/calculations.ts`, the KPI definitions, the simulator, the Zod rules, the page designs and the labelling rules.
