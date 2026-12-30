@@ -39,6 +39,8 @@ export default function SimulatorPage() {
     emissionsFactor: parse(v.emissionsFactor),
   });
   const baseline = parse(v.baselineDailyKg) ?? 0;
+  // "1053" is shown as "1,053"; decimals the person typed are kept.
+  const baselineText = v.baselineDailyKg && Number.isFinite(baseline) ? baseline.toLocaleString("en-MY") : "—";
   const pct = r && baseline > 0 ? (r.dailyPreventedKg / baseline) * 100 : 0;
 
   const field = (
@@ -103,7 +105,7 @@ export default function SimulatorPage() {
           </div>
           <div className="mt-3 rounded-lg border border-amber-200 bg-gold-light px-3 py-2 text-sm text-gold-dark">
             <strong>{m.assumptionsTitle}</strong>
-            {m.assumptions(v.baselineDailyKg || "—", v.emissionsFactor || m.factorNotSet, v.avoidableCostPerKgRm || null)}
+            {m.assumptions(baselineText, v.emissionsFactor || m.factorNotSet, v.avoidableCostPerKgRm || null)}
           </div>
           <Button variant="outline" className="mt-3" onClick={() => setV(DEFAULTS)}>
             {m.resetDefaults}

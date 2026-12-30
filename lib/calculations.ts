@@ -1,4 +1,4 @@
-import { BASELINE_DAILY_KG, BASELINE_ITEMS, FOOD_CATEGORIES, type BaselineItem } from "./assumptions";
+import { BASELINE_DAILY_KG, FOOD_CATEGORIES, RATE_DAY_ITEMS, RATE_DAY_TOTAL_KG, type BaselineItem } from "./assumptions";
 import type { DailyRecord, DateRange, FoodCategory } from "./types";
 
 /**
@@ -151,7 +151,7 @@ export interface InmateWasteEstimate {
   monthlyKg: number;
   /** 365 days. */
   yearlyKg: number;
-  /** Daily kg split by the shares of the preliminary baseline day (BASELINE_ITEMS). */
+  /** Daily kg split by the shares of 18 Sept 2026 (RATE_DAY_ITEMS). */
   byItemKg: Record<BaselineItem, number>;
 }
 
@@ -166,7 +166,7 @@ export function estimateWasteFromInmates(
   if (!valid(inmates) || !Number.isInteger(inmates) || !valid(gramsPerInmatePerDay)) return null;
   const dailyKg = (inmates * gramsPerInmatePerDay) / 1000;
   const byItemKg = {} as Record<BaselineItem, number>;
-  for (const { item, kg } of BASELINE_ITEMS) byItemKg[item] = (dailyKg * kg) / BASELINE_DAILY_KG;
+  for (const { item, kg } of RATE_DAY_ITEMS) byItemKg[item] = (dailyKg * kg) / RATE_DAY_TOTAL_KG;
   return { dailyKg, monthlyKg: dailyKg * 30, yearlyKg: dailyKg * 365, byItemKg };
 }
 

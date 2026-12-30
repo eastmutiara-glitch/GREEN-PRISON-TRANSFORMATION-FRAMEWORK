@@ -1,17 +1,18 @@
 import type { FoodCategory } from "./types";
 
 /**
- * Kajang baseline day, 18 Sept 2026: 6,000 inmates. PRELIMINARY ESTIMATE.
- * Only leftover rice and vegetables were weighed (201 kg, lunch and dinner, one day).
+ * The rate comes from one day at Kajang, 18 Sept 2026, with 6,000 inmates. PRELIMINARY ESTIMATE.
+ * Only leftover rice and vegetables were weighed (201 kg, lunch and dinner).
  * The rest is food prepared that day x an assumed waste share; none of it was weighed.
  * The fruit figure is set so that the total matches the owner's 126.7 g per inmate. It is
  * not a sourced average.
  */
-export const BASELINE_INMATES = 6000;
+export const RATE_DAY_INMATES = 6000;
 
 export type BaselineItem = "leftoverRice" | "leftoverVeg" | "vegetablePrep" | "chickenPrep" | "fishPrep" | "fruit";
 
-export const BASELINE_ITEMS: { item: BaselineItem; kg: number; weighed: boolean }[] = [
+/** kg on the rate day, for 6,000 inmates. Used only as shares of the total. */
+export const RATE_DAY_ITEMS: { item: BaselineItem; kg: number; weighed: boolean }[] = [
   { item: "leftoverRice", kg: 149, weighed: true }, // 94 lunch + 55 dinner
   { item: "leftoverVeg", kg: 52, weighed: true }, // 25 lunch + 27 dinner
   { item: "vegetablePrep", kg: 300, weighed: false }, // 15% of 2,000 kg
@@ -20,13 +21,19 @@ export const BASELINE_ITEMS: { item: BaselineItem; kg: number; weighed: boolean 
   { item: "fruit", kg: 121, weighed: false }, // about 6.7% of 1,800 kg
 ];
 
-export const BASELINE_DAILY_KG = 760;
+export const RATE_DAY_TOTAL_KG = 760;
 
 /** 760 kg / 6,000 inmates, rounded to 0.1 g. */
 export const WASTE_G_PER_INMATE_PER_DAY = 126.7;
 
 /** The weighed part only: 201 kg / 6,000 inmates. */
 export const WEIGHED_G_PER_INMATE_PER_DAY = 33.5;
+
+/** Kajang muster on 28 Dec 2026. */
+export const BASELINE_INMATES = 8312;
+
+/** Baseline: 126.7 g x 8,312 inmates = 1,053 kg a day. A projection of the rate, not a new weighing. */
+export const BASELINE_DAILY_KG = 1053;
 
 /**
  * Emissions factors (owner-approved 5 Dec 2026), from Malaysia's first Biennial Transparency

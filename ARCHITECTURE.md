@@ -51,7 +51,7 @@ There is one server route. Everything else runs in the browser. There is no data
 | US01 to US03: record waste, recovery and training | `/data-entry` form, one record per date, add, edit and delete | Browser |
 | Records persist; reset to sample data | `lib/storage.ts`, localStorage with versioned key, seed from `data/demo.json` | Browser |
 | US04: five KPIs | `KpiCards` reading `lib/calculations.ts` | Browser |
-| US05: trends and category breakdown | `WasteTrendChart` (daily vs 760 kg baseline), `CategoryChart` | Browser |
+| US05: trends and category breakdown | `WasteTrendChart` (daily vs 1,053 kg baseline), `CategoryChart` | Browser |
 | Recalculate on record or date change | Every view derives from `records` + `dateRange`; nothing is cached | Browser |
 | US06: AI insights | `/ai-advisor` → `POST /api/insights` → OpenAI | **Server** |
 | Latest insight on the dashboard; stale when data changes | Insight saved with a fingerprint of the data it used; compared on each render | Browser |
@@ -194,7 +194,7 @@ Pure functions. Full precision inside; rounding only in `lib/format.ts`. Every f
 | `emissionsAvoidedT(rs, factor)` | composted kg ÷ 1000 × factor (dashboard: 0.66 net); other recovery not counted | labelled "Estimate, IPCC Tier 1 defaults (Malaysia BTR1)" |
 | `inmatesTrained(rs)` | Σ newlyTrainedInmates | all null → "No data" |
 | `averageDailyWasteKg(rs)` | Σ total ÷ number of recorded days | 0 days → N/A |
-| `preventionVsBaselineKg(rs)` | 760 − average daily waste | shown separately from diversion, never added to it |
+| `preventionVsBaselineKg(rs)` | 1,053 − average daily waste | shown separately from diversion, never added to it |
 | `simulate(inputs)` | the 5 simulator formulas in brief section 4 | avoidable cost unset → savings show "Enter an assumption" |
 | `estimateWasteFromInmates(inmates, g)` | inmates × grams per inmate per day ÷ 1,000; category split by baseline shares | missing or invalid input → message, not zero |
 | `aggregateForAI(rs)` | totals, category shares, weekly averages, KPI values | sends no raw daily rows |
@@ -203,7 +203,7 @@ Pure functions. Full precision inside; rounding only in `lib/format.ts`. Every f
 
 | Name | Value | Label in the UI |
 | --- | --- | --- |
-| Preliminary baseline | 760 kg/day for 6,000 inmates, 18 Sept 2026 (weighed: rice 149, vegetables 52; assumed: vegetable preparation 300, chicken 78, fish 60, fruit 121) | "Preliminary estimate. Only 201 of the 760 kg was weighed" |
+| Preliminary baseline | 1,053 kg/day: 126.7 g x 8,312 inmates (28 Dec 2026). Rate from 18 Sept 2026, 760 kg for 6,000 inmates (weighed: rice 149, vegetables 52; assumed: vegetable preparation 300, chicken 78, fish 60, fruit 121) | "Preliminary estimate. Only 33.5 g of the 126.7 g rate was weighed" |
 | Food waste per inmate | 126.7 g a day (760 kg ÷ 6,000 inmates), editable; 33.5 g of it weighed | "Preliminary estimate 126.7 g" |
 | Landfill emissions factor (simulator default, prevented waste) | 0.84 tCO2e per tonne; range 0.56 to 1.40 by landfill type | "Default 0.84: IPCC Tier 1 defaults (Malaysia BTR1)" |
 | Net factor for composted waste (dashboard KPI 4, AI metrics; other recovery not counted) | 0.66 tCO2e per tonne (landfill 0.84 minus composting) | "Estimate, IPCC Tier 1 defaults (Malaysia BTR1)" |
@@ -278,7 +278,7 @@ Visual style comes from the mockup: navy sidebar, emerald and gold accents, whit
 | Page | Contents |
 | --- | --- |
 | **Every page** | Sidebar with Jabatan Penjara Malaysia crest, centred title "GREEN PRISON DASHBOARD" (BM: "DASHBOARD PENJARA HIJAU"), EN / BM language switch (ticket 20) and links by role; header "Jabatan Penjara Malaysia · Pilot MVP"; permanent banner **"MVP · Simulated / demonstration data · Not actual Kajang results"** |
-| **Dashboard** | Date range filter (last 7 / 14 / 28 days / all / custom). 5 KPI cards, each with a "how calculated" tooltip and a state: value, **N/A**, **No data** or **Estimate**. Daily food-waste line vs the 760 kg baseline line. Category breakdown (stacked bars plus totals). Prevention vs baseline shown separately. Latest-insight panel: current, **stale**, or "Generate insights". |
+| **Dashboard** | Date range filter (last 7 / 14 / 28 days / all / custom). 5 KPI cards, each with a "how calculated" tooltip and a state: value, **N/A**, **No data** or **Estimate**. Daily food-waste line vs the 1,053 kg baseline line. Category breakdown (stacked bars plus totals). Prevention vs baseline shown separately. Latest-insight panel: current, **stale**, or "Generate insights". |
 | **Data Entry** | Form (section 5 rules, messages beside each field). Table of records with edit and delete (confirmation). "Reset to sample data" (confirmation). Demo rows marked with a "Demo" tag. |
 | **AI Advisor** | "Generate insights" button and the 3 preset questions. States: idle, loading, result, error, unavailable, stale. Source badge: **Live AI** or **Example (rule-based, not AI)**. |
 | **Impact Simulator** | Top card: number of inmates and grams per inmate give potential waste per day, month and year, by category, and can set the scenario baseline. Scenario inputs: target %, baseline kg/day, operating days, avoidable cost per kg, emissions factor. Results update instantly. An "Assumptions" box is kept separate from results. A note says: "Scenario only. Not recorded performance. Diversion and composting don't automatically reduce food purchasing costs." |
