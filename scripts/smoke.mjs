@@ -148,10 +148,12 @@ try {
   // 7. Simulator acceptance check
   await page.goto(base + "/simulator", { waitUntil: "networkidle0" });
   t = await text();
-  check("Simulator: 228 kg/day prevented", t.includes("228 kg"));
-  check("Simulator: 532 kg/day remaining", t.includes("532 kg"));
+  check("Simulator: 316 kg/day prevented", t.includes("316 kg"));
+  check("Simulator: 737 kg/day remaining", t.includes("737 kg"));
   await fill("avoidableCostPerKgRm", "2");
-  check("Simulator updates instantly", (await text()).includes("RM 166,440"));
+  check("Simulator updates instantly", (await text()).includes("RM 230,607"));
+  await fill("inmates", "4000");
+  check("Inmate estimate: 4,000 inmates give 507 kg/day", (await text()).includes("507 kg"));
   await shot("4-simulator");
 
   // 8. AI Advisor with live AI off

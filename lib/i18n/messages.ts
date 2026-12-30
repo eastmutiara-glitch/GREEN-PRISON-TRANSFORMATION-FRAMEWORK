@@ -3,6 +3,7 @@
 // left untranslated by accident. Terms a native speaker should confirm are listed in
 // docs/translation-review.md.
 import type { Role } from "@/lib/auth/roles";
+import type { BaselineItem } from "@/lib/assumptions";
 import type { FoodCategory, PresetQuestionId } from "@/lib/types";
 import type { Lang } from "./config";
 
@@ -149,9 +150,9 @@ export const en = {
     emptyTitle: "No records in this date range",
     emptyBody: "Choose another range, or add a record for these dates.",
     goToDataEntry: "Go to Data Entry",
-    belowBaseline: (kg: string, baseline: number) => `Daily food waste averaged ${kg} kg below the ${baseline} kg baseline`,
-    aboveBaseline: (kg: string, baseline: number) => `Daily food waste averaged ${kg} kg above the ${baseline} kg baseline`,
-    trendDescription: "Total food waste per day (kg). Dashed line: preliminary baseline from the capstone discussion, subject to validation.",
+    belowBaseline: (kg: string, baseline: string) => `Daily food waste averaged ${kg} kg below the ${baseline} kg baseline`,
+    aboveBaseline: (kg: string, baseline: string) => `Daily food waste averaged ${kg} kg above the ${baseline} kg baseline`,
+    trendDescription: "Total food waste per day (kg). Dashed line: preliminary estimate of 1,053 kg, from 126.7 g for each of 8,312 inmates. Only 33.5 g of that rate was weighed, on 18 Sept 2026.",
     largestSource: (label: string) => `${label} is the largest source`,
     categoryDescription: "Food waste by category, kg over the selected range",
     preventionTitle: "Prevention vs baseline",
@@ -160,7 +161,7 @@ export const en = {
     belowBaselineShort: "Below baseline",
     aboveBaselineShort: "Above baseline",
     baselineNote:
-      "The baseline is preliminary and is not a validated counterfactual. Compare similar operating conditions where possible.",
+      "The baseline is preliminary and is not a validated counterfactual. Compare days with a similar number of inmates. It includes chicken and fruit waste, which daily records do not list yet.",
   },
   range: {
     label: "Date range",
@@ -176,10 +177,10 @@ export const en = {
   charts: {
     categoryAria: "Bar chart of food waste by category",
     shareOfTotal: "Share of total:",
-    trendAria: (days: number, baseline: number) =>
+    trendAria: (days: number, baseline: string) =>
       `Line chart of daily food waste for ${days} days, against the ${baseline} kg/day preliminary baseline`,
     foodWaste: "Food waste",
-    baselineLine: (baseline: number) => `Baseline ${baseline} kg`,
+    baselineLine: (baseline: string) => `Baseline ${baseline} kg`,
     tableCaption: "Daily food waste in kg",
     date: "Date",
     foodWasteKg: "Food waste (kg)",
@@ -292,6 +293,32 @@ export const en = {
     deleteFailed: "The record could not be deleted. Reload the page and try again.",
     resetFailed: "The sample data could not be reset. Reload the page and try again.",
   },
+  inmateEstimate: {
+    title: "Estimate food waste from number of inmates",
+    description: "Enter how many inmates there are to see the potential food waste. Estimate only, not a measured result.",
+    inmates: "Number of inmates",
+    inmatesHint: "Total number only. Kajang had 8,312 inmates on 28 Dec 2026.",
+    rate: "Food waste per inmate per day (g)",
+    rateHint: "Preliminary estimate 126.7 g, from 18 Sept 2026 with 6,000 inmates. Only 33.5 g of it was weighed. Replace it when you have more weighed data.",
+    invalid: "Enter a whole number of inmates and a rate of 0 or more to see the estimate.",
+    daily: "Potential food waste per day",
+    monthly: "Per month (30 days)",
+    yearly: "Per year (365 days)",
+    byCategory: "Where it would come from, per day",
+    weighed: "weighed rate",
+    assumed: "assumed rate",
+    items: {
+      leftoverRice: "Leftover rice",
+      leftoverVeg: "Leftover vegetables",
+      vegetablePrep: "Vegetable preparation",
+      chickenPrep: "Chicken preparation",
+      fishPrep: "Fish preparation",
+      fruit: "Fruit",
+    } satisfies Record<BaselineItem, string>,
+    note: "Preliminary estimate. Weighed: 201 kg of leftover rice and vegetables for 6,000 inmates, on 18 Sept 2026 only. Assumed: 15% of vegetables, 13% of chicken, 10% of fish and about 6.7% of fruit prepared. Other days and prisons may differ.",
+    use: "Use as baseline in the scenario below",
+    used: (kg: string) => `Scenario baseline set to ${kg} kg a day.`,
+  },
   simulator: {
     title: "Waste reduction and impact simulator",
     description: "Scenario only. These are estimates, not recorded performance.",
@@ -301,7 +328,7 @@ export const en = {
     target: "Target (%)",
     targetHint: "0 to 100.",
     baseline: "Baseline daily waste (kg)",
-    baselineHint: "Preliminary 760 kg/day, subject to validation.",
+    baselineHint: "Preliminary estimate 1,053 kg/day for 8,312 inmates.",
     days: "Operating days",
     daysHint: "Whole days, for example 365 for a year.",
     cost: "Avoidable cost per kg (RM)",
@@ -446,7 +473,7 @@ export const en = {
     recKeepRecording: "Keep recording daily data for at least another month before setting new targets.",
     limRules: "This example is produced by fixed rules, not by an AI model.",
     limDemo: "The data is synthetic demonstration data, not actual Kajang Prison results.",
-    limBaseline: "The 760 kg/day baseline is preliminary and not validated.",
+    limBaseline: "The 1,053 kg/day baseline is a preliminary estimate from 126.7 g per inmate. Only 33.5 g of that rate was weighed, on one day.",
     limFactor: (factor: number) => `Emissions are an estimate at ${factor} tCO2e per tonne composted (IPCC Tier 1 defaults, Malaysia BTR1); other recovery such as fish is not counted, and the landfill type is not known.`,
     limReview: "All recommendations need officer review for food safety and security.",
   },
@@ -600,7 +627,7 @@ export const ms: Messages = {
     belowBaseline: (kg, baseline) => `Purata sisa makanan harian ${kg} kg di bawah garis asas ${baseline} kg`,
     aboveBaseline: (kg, baseline) => `Purata sisa makanan harian ${kg} kg melebihi garis asas ${baseline} kg`,
     trendDescription:
-      "Jumlah sisa makanan sehari (kg). Garis putus-putus: garis asas awal daripada perbincangan projek capstone, tertakluk kepada pengesahan.",
+      "Jumlah sisa makanan sehari (kg). Garis putus-putus: anggaran awal 1,053 kg, iaitu 126.7 g bagi setiap 8,312 banduan. Hanya 33.5 g daripada kadar itu ditimbang, pada 18 Sept 2026.",
     largestSource: (label) => `${label} ialah sumber terbesar`,
     categoryDescription: "Sisa makanan mengikut kategori, kg bagi julat yang dipilih",
     preventionTitle: "Pencegahan berbanding garis asas",
@@ -609,7 +636,7 @@ export const ms: Messages = {
     belowBaselineShort: "Di bawah garis asas",
     aboveBaselineShort: "Melebihi garis asas",
     baselineNote:
-      "Garis asas ini adalah awal dan bukan senario perbandingan yang telah disahkan. Bandingkan dengan keadaan operasi yang serupa jika boleh.",
+      "Garis asas ini adalah awal dan bukan senario perbandingan yang telah disahkan. Bandingkan hari yang mempunyai bilangan banduan yang serupa. Garis asas ini merangkumi sisa ayam dan buah-buahan, yang belum disenaraikan dalam rekod harian.",
   },
   range: {
     label: "Julat tarikh",
@@ -743,6 +770,32 @@ export const ms: Messages = {
     deleteFailed: "Rekod tidak dapat dipadam. Muat semula halaman dan cuba lagi.",
     resetFailed: "Data sampel tidak dapat diset semula. Muat semula halaman dan cuba lagi.",
   },
+  inmateEstimate: {
+    title: "Anggaran sisa makanan berdasarkan bilangan banduan",
+    description: "Masukkan bilangan banduan untuk melihat potensi sisa makanan. Anggaran sahaja, bukan hasil timbangan sebenar.",
+    inmates: "Bilangan banduan",
+    inmatesHint: "Jumlah keseluruhan sahaja. Kajang mempunyai 8,312 banduan pada 28 Dis 2026.",
+    rate: "Sisa makanan bagi setiap banduan sehari (g)",
+    rateHint: "Anggaran awal 126.7 g, daripada data 18 Sept 2026 bagi 6,000 banduan. Hanya 33.5 g daripadanya ditimbang. Gantikan apabila lebih banyak data timbangan tersedia.",
+    invalid: "Masukkan bilangan banduan dalam nombor bulat dan kadar 0 atau lebih untuk melihat anggaran.",
+    daily: "Potensi sisa makanan sehari",
+    monthly: "Sebulan (30 hari)",
+    yearly: "Setahun (365 hari)",
+    byCategory: "Punca sisa, sehari",
+    weighed: "kadar ditimbang",
+    assumed: "kadar andaian",
+    items: {
+      leftoverRice: "Lebihan nasi",
+      leftoverVeg: "Lebihan sayur-sayuran",
+      vegetablePrep: "Penyediaan sayur-sayuran",
+      chickenPrep: "Penyediaan ayam",
+      fishPrep: "Penyediaan ikan",
+      fruit: "Buah-buahan",
+    },
+    note: "Anggaran awal. Ditimbang: 201 kg lebihan nasi dan sayur-sayuran bagi 6,000 banduan, pada 18 Sept 2026 sahaja. Andaian: 15% sayur-sayuran, 13% ayam, 10% ikan dan kira-kira 6.7% buah-buahan yang disediakan. Hari dan penjara lain mungkin berbeza.",
+    use: "Guna sebagai garis asas senario di bawah",
+    used: (kg) => `Garis asas senario ditetapkan kepada ${kg} kg sehari.`,
+  },
   simulator: {
     title: "Simulator pengurangan sisa dan impak",
     description: "Senario sahaja. Ini ialah anggaran, bukan prestasi yang direkodkan.",
@@ -752,7 +805,7 @@ export const ms: Messages = {
     target: "Sasaran (%)",
     targetHint: "0 hingga 100.",
     baseline: "Garis asas sisa harian (kg)",
-    baselineHint: "Awal 760 kg/hari, tertakluk kepada pengesahan.",
+    baselineHint: "Anggaran awal 1,053 kg/hari bagi 8,312 banduan.",
     days: "Hari operasi",
     daysHint: "Bilangan hari penuh, contohnya 365 bagi setahun.",
     cost: "Kos boleh dielakkan sekilogram (RM)",
@@ -926,7 +979,7 @@ export const ms: Messages = {
     recKeepRecording: "Teruskan merekod data harian sekurang-kurangnya sebulan lagi sebelum menetapkan sasaran baharu.",
     limRules: "Contoh ini dihasilkan oleh peraturan tetap, bukan oleh model AI.",
     limDemo: "Data ini ialah data demonstrasi sintetik, bukan keputusan sebenar Penjara Kajang.",
-    limBaseline: "Garis asas 760 kg/hari adalah awal dan belum disahkan.",
+    limBaseline: "Garis asas 1,053 kg/hari ialah anggaran awal daripada kadar 126.7 g seorang banduan. Hanya 33.5 g daripada kadar itu ditimbang, pada satu hari.",
     limFactor: (factor) => `Pelepasan ialah anggaran pada ${factor} tCO2e bagi setiap tan dikompos (nilai lalai IPCC Peringkat 1, BTR1 Malaysia); pemulihan lain seperti ikan tidak dikira, dan jenis tapak pelupusan tidak diketahui.`,
     limReview: "Semua cadangan perlu disemak oleh pegawai dari segi keselamatan makanan dan keselamatan institusi.",
   },

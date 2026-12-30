@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { InmateEstimate } from "@/components/simulator/inmate-estimate";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
@@ -38,6 +39,8 @@ export default function SimulatorPage() {
     emissionsFactor: parse(v.emissionsFactor),
   });
   const baseline = parse(v.baselineDailyKg) ?? 0;
+  // "1053" is shown as "1,053"; decimals the person typed are kept.
+  const baselineText = v.baselineDailyKg && Number.isFinite(baseline) ? baseline.toLocaleString("en-MY") : "—";
   const pct = r && baseline > 0 ? (r.dailyPreventedKg / baseline) * 100 : 0;
 
   const field = (
@@ -74,6 +77,7 @@ export default function SimulatorPage() {
   return (
     <>
       <PageHeader title={m.title} description={m.description} />
+      <InmateEstimate onUseBaseline={(kg) => setV((s) => ({ ...s, baselineDailyKg: kg }))} />
       <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
         <Card>
           <CardTitle>{m.inputsTitle}</CardTitle>
@@ -101,7 +105,7 @@ export default function SimulatorPage() {
           </div>
           <div className="mt-3 rounded-lg border border-amber-200 bg-gold-light px-3 py-2 text-sm text-gold-dark">
             <strong>{m.assumptionsTitle}</strong>
-            {m.assumptions(v.baselineDailyKg || "—", v.emissionsFactor || m.factorNotSet, v.avoidableCostPerKgRm || null)}
+            {m.assumptions(baselineText, v.emissionsFactor || m.factorNotSet, v.avoidableCostPerKgRm || null)}
           </div>
           <Button variant="outline" className="mt-3" onClick={() => setV(DEFAULTS)}>
             {m.resetDefaults}

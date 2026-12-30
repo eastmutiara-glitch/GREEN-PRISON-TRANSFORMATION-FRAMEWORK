@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   aggregateForAI,
   emissionsAvoidedT,
+  estimateWasteFromInmates,
   filterByRange,
   inmatesTrained,
   netCostSavings,
@@ -52,6 +53,44 @@ describe("simulator", () => {
   });
 });
 
+describe("food waste from number of inmates", () => {
+  it("gives 1,053 kg and its split for 8,312 inmates at 126.7 g", () => {
+    expect(a.RATE_DAY_ITEMS.reduce((t, i) => t + i.kg, 0)).toBe(a.RATE_DAY_TOTAL_KG);
+    expect(a.WASTE_G_PER_INMATE_PER_DAY).toBeCloseTo((a.RATE_DAY_TOTAL_KG * 1000) / a.RATE_DAY_INMATES, 1);
+    const r = estimateWasteFromInmates(a.BASELINE_INMATES, a.WASTE_G_PER_INMATE_PER_DAY)!;
+    expect(Math.round(r.dailyKg)).toBe(a.BASELINE_DAILY_KG);
+    expect(r.monthlyKg).toBeCloseTo(r.dailyKg * 30, 6);
+    expect(r.yearlyKg).toBeCloseTo(r.dailyKg * 365, 6);
+    // Same split as the GPTF book, section 2.3.
+    expect(Object.fromEntries(Object.entries(r.byItemKg).map(([k, v]) => [k, Math.round(v)]))).toEqual({
+      leftoverRice: 206, leftoverVeg: 72, vegetablePrep: 416, chickenPrep: 108, fishPrep: 83, fruit: 168,
+    });
+  });
+  it("marks only leftover rice and vegetables as weighed: 201 kg, 33.5 g per inmate", () => {
+    const weighed = a.RATE_DAY_ITEMS.filter((i) => i.weighed);
+    expect(weighed.map((i) => i.item)).toEqual(["leftoverRice", "leftoverVeg"]);
+    const kg = weighed.reduce((t, i) => t + i.kg, 0);
+    expect(kg).toBe(201);
+    expect((kg * 1000) / a.RATE_DAY_INMATES).toBe(a.WEIGHED_G_PER_INMATE_PER_DAY);
+  });
+  it("scales with inmates and rate, and the categories add up to the total", () => {
+    const r = estimateWasteFromInmates(2500, 80)!;
+    expect(r.dailyKg).toBe(200);
+    expect(Object.values(r.byItemKg).reduce((x, y) => x + y, 0)).toBeCloseTo(200, 10);
+    expect(estimateWasteFromInmates(0, 95)!.dailyKg).toBe(0);
+  });
+  it("rejects missing or invalid inputs instead of showing zero", () => {
+    for (const [n, g] of [[null, 95], [8000, null], [-1, 95], [10.5, 95], [8000, -1], [NaN, 95]] as const)
+      expect(estimateWasteFromInmates(n, g)).toBeNull();
+  });
+});
+
+it("a 10% cut from the default baseline is about 105 kg a day and 38 tonnes a year, as in the speech", () => {
+  const r = simulate({ ...a.SIMULATOR_DEFAULTS, targetPct: 10 })!;
+  expect(Math.round(r.dailyPreventedKg)).toBe(105);
+  expect(Math.round(r.periodPreventedKg / 1000)).toBe(38);
+});
+
 describe("KPIs", () => {
   const rs = [rec(), rec({ id: "y", date: "2026-11-02", compostedKg: 100, otherFoodRecoveryKg: 0 })];
 
@@ -82,8 +121,8 @@ describe("KPIs", () => {
     expect(inmatesTrained(rs)).toBe(10);
     expect(inmatesTrained([rec({ newlyTrainedInmates: null })])).toBeNull();
   });
-  it("computes prevention against the 760 kg baseline separately", () => {
-    expect(preventionVsBaselineKgPerDay([rec({ vegetablePrepKg: 240 })])).toBe(60);
+  it("computes prevention against the 1,053 kg baseline separately", () => {
+    expect(preventionVsBaselineKgPerDay([rec({ vegetablePrepKg: 240 })])).toBe(353);
   });
   it("filters by inclusive date range", () => {
     expect(filterByRange(rs, { from: "2026-11-02", to: null }).map((r) => r.id)).toEqual(["y"]);
@@ -106,9 +145,9 @@ describe("emissions factors in use", () => {
     const [lo, hi] = a.LANDFILL_FACTOR_RANGE_T_PER_T;
     expect(lo <= a.LANDFILL_FACTOR_T_PER_T && a.LANDFILL_FACTOR_T_PER_T <= hi).toBe(true);
   });
-  it("a 30% scenario at the default factor avoids about 69.9 tCO2e a year", () => {
+  it("a 30% scenario at the default factor avoids about 96.9 tCO2e a year", () => {
     const r = simulate({ ...a.SIMULATOR_DEFAULTS, avoidableCostPerKgRm: null })!;
-    expect(r.emissionsAvoidedT).toBeCloseTo((228 * 365 / 1000) * 0.84, 6);
+    expect(r.emissionsAvoidedT).toBeCloseTo((315.9 * 365 / 1000) * 0.84, 6);
   });
   it("AI metrics carry the net factor, and a changed factor changes the insight fingerprint", async () => {
     const demo = (await import("@/data/demo.json")).default as { records: DailyRecord[] };

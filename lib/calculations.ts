@@ -1,4 +1,4 @@
-import { BASELINE_DAILY_KG, FOOD_CATEGORIES } from "./assumptions";
+import { BASELINE_DAILY_KG, FOOD_CATEGORIES, RATE_DAY_ITEMS, RATE_DAY_TOTAL_KG, type BaselineItem } from "./assumptions";
 import type { DailyRecord, DateRange, FoodCategory } from "./types";
 
 /**
@@ -143,6 +143,31 @@ export function simulate(i: SimulatorInputs): SimulatorResult | null {
     grossSavingsRm: valid(i.avoidableCostPerKgRm) ? periodPreventedKg * i.avoidableCostPerKgRm : null,
     emissionsAvoidedT: valid(i.emissionsFactor) ? (periodPreventedKg / 1000) * i.emissionsFactor : null,
   };
+}
+
+export interface InmateWasteEstimate {
+  dailyKg: number;
+  /** 30 days. */
+  monthlyKg: number;
+  /** 365 days. */
+  yearlyKg: number;
+  /** Daily kg split by the shares of 18 Sept 2026 (RATE_DAY_ITEMS). */
+  byItemKg: Record<BaselineItem, number>;
+}
+
+/**
+ * Potential food waste = inmates x grams per inmate per day. A straight-line estimate, not a
+ * forecast learned from records. null if an input is missing or invalid.
+ */
+export function estimateWasteFromInmates(
+  inmates: number | null,
+  gramsPerInmatePerDay: number | null,
+): InmateWasteEstimate | null {
+  if (!valid(inmates) || !Number.isInteger(inmates) || !valid(gramsPerInmatePerDay)) return null;
+  const dailyKg = (inmates * gramsPerInmatePerDay) / 1000;
+  const byItemKg = {} as Record<BaselineItem, number>;
+  for (const { item, kg } of RATE_DAY_ITEMS) byItemKg[item] = (dailyKg * kg) / RATE_DAY_TOTAL_KG;
+  return { dailyKg, monthlyKg: dailyKg * 30, yearlyKg: dailyKg * 365, byItemKg };
 }
 
 /** Aggregated, non-identifying figures sent to the AI route. No daily rows. */

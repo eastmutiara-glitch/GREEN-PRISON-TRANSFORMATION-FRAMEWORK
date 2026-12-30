@@ -4,11 +4,12 @@ import { insightSource } from "@/lib/insight-source";
 import { saveInsight, takeAiRequest } from "@/lib/insights-db";
 import { handleInsights, liveEnabled } from "@/lib/insights-server";
 
-function env() {
+function env(request: Request) {
   return {
     AI_LIVE_ENABLED: process.env.AI_LIVE_ENABLED,
-    OPENAI_API_KEY: process.env.OPENAI_API_KEY,
-    OPENAI_MODEL: process.env.OPENAI_MODEL,
+    // Vercel adds a fresh token to every request. Local runs read it from `vercel env pull`.
+    AI_GATEWAY_TOKEN: request.headers.get("x-vercel-oidc-token") ?? process.env.VERCEL_OIDC_TOKEN,
+    AI_MODEL: process.env.AI_MODEL,
   };
 }
 
@@ -20,10 +21,10 @@ function denied(reason: "signed-out" | "no-role" | "forbidden"): Response {
 }
 
 /** Tells the page whether live AI is switched on. Reveals nothing else. Staff only. */
-export async function GET() {
+export async function GET(request: Request) {
   const access = await checkAccess("generateInsights");
   if (!access.ok) return denied(access.reason);
-  return Response.json({ live: liveEnabled(env()) }, { headers: { "Cache-Control": "no-store" } });
+  return Response.json({ live: liveEnabled(env(request)) }, { headers: { "Cache-Control": "no-store" } });
 }
 
 /**
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
   if (!access.ok) return denied(access.reason);
   const userId = access.staff.userId;
   return handleInsights(request, {
-    env: env(),
+    env: env(request),
     rateLimit: () => takeAiRequest(getDb(), userId),
     source: () => insightSource(getDb()),
     store: (insight, source, question) =>

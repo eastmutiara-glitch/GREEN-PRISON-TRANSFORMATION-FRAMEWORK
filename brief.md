@@ -138,19 +138,21 @@ Use RM, kg, tonnes and tCO2e consistently. Do not silently replace missing input
 
 ## 5. Initial Dataset
 
-Use the following preliminary Kajang baseline from the capstone discussion, subject to validation:
+The baseline is **1,053 kg/day** (updated 30 Dec 2026): 126.7 g for each of the 8,312 inmates at Kajang on 28 Dec 2026. It is an estimate. The rate comes from the owner's figures for 18 Sept 2026 with 6,000 inmates, when only 201 kg was weighed:
 
-| Food waste category | kg/day |
-| --- | ---: |
-| Vegetable preparation | 300 |
-| Fish preparation | 240 |
-| Rice | 160 |
-| Leftover vegetables | 60 |
-| **Total** | **760** |
+| Food waste category | kg/day | Basis |
+| --- | ---: | --- |
+| Leftover rice | 149 | Weighed (94 lunch, 55 dinner) |
+| Leftover vegetables | 52 | Weighed (25 lunch, 27 dinner) |
+| Vegetable preparation | 300 | Assumed 15% of 2,000 kg |
+| Chicken preparation | 78 | Assumed 13% of 600 kg |
+| Fish preparation | 60 | Assumed 10% of 600 kg |
+| Fruit | 121 | Assumed about 6.7% of 1,800 kg, set to match 126.7 g per inmate; not a sourced average |
+| **Total** | **760** | 126.7 g per inmate, of which 33.5 g weighed |
 
 Create a small, clearly labelled synthetic dataset covering 28 days to demonstrate charts, manual editing and KPI calculations. All intervention results, financial inputs, recovery quantities and training counts must be explicitly identified as demonstration data. Do not present synthetic records as actual prison performance.
 
-Suggested simulator defaults: 760 kg/day, 30% prevention target, 365 days and 0.84 tCO2e/tonne as the landfill factor (updated 5 Dec 2026 from an unsourced 1.2: Malaysia's first Biennial Transparency Report (BTR1) to the UNFCCC, IPCC Tier 1 defaults, methane GWP 28; an estimate, 0.56 to 1.40 by landfill type). Leave the avoidable cost per kg unset until an assumption is entered.
+Suggested simulator defaults: 1,053 kg/day, 30% prevention target, 365 days and 0.84 tCO2e/tonne as the landfill factor (updated 5 Dec 2026 from an unsourced 1.2: Malaysia's first Biennial Transparency Report (BTR1) to the UNFCCC, IPCC Tier 1 defaults, methane GWP 28; an estimate, 0.56 to 1.40 by landfill type). Leave the avoidable cost per kg unset until an assumption is entered.
 
 ## 6. Technical Constraints
 
@@ -218,7 +220,7 @@ Version 1 is complete when:
 - [ ] Adding, editing and deleting a valid record updates relevant KPIs and charts.
 - [ ] Invalid entries are rejected with clear messages.
 - [ ] Records persist after refresh and reset correctly to sample data.
-- [ ] The simulator updates immediately; a 30% target on 760 kg/day produces 228 kg/day prevented and 532 kg/day remaining.
+- [ ] The simulator updates immediately; a 30% target on 1,053 kg/day produces about 316 kg/day prevented and 737 kg/day remaining.
 - [ ] The AI advisor returns data-grounded recommendations when configured, and handles missing credentials and errors without crashing.
 - [ ] Demo data, assumptions and estimated emissions are clearly labelled.
 - [ ] No secrets or sensitive prison data appear in the repository or client bundle.

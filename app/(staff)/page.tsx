@@ -62,8 +62,8 @@ export default function DashboardPage() {
               <CardTitle className="flex items-start gap-2 text-xl">
                 <BarChart3 aria-hidden className="mt-0.5 size-6 shrink-0 text-emerald" />
                 {prev !== null && prev >= 0
-                  ? d.belowBaseline(fmtNum(prev), BASELINE_DAILY_KG)
-                  : d.aboveBaseline(fmtNum(Math.abs(prev ?? 0)), BASELINE_DAILY_KG)}
+                  ? d.belowBaseline(fmtNum(prev), fmtNum(BASELINE_DAILY_KG))
+                  : d.aboveBaseline(fmtNum(Math.abs(prev ?? 0)), fmtNum(BASELINE_DAILY_KG))}
               </CardTitle>
               <CardDescription>{d.trendDescription}</CardDescription>
               <WasteTrendChart records={inRange} />

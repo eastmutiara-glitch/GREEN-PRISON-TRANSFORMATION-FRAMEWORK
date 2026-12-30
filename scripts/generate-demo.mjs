@@ -9,10 +9,11 @@ const records = [];
 for (let i = 0; i < 28; i++) {
   const trend = 1 - (0.12 * i) / 27; // waste falls ~12% over the period
   const j = () => 0.92 + rnd() * 0.16;
-  const veg = r1(300 * trend * j());
-  const fish = r1(240 * trend * j());
-  const rice = r1(160 * trend * j());
-  const left = r1(60 * trend * j());
+  // Same made-up mix as before, scaled so day 1 is near the 1,053 kg baseline (416+332+222+83).
+  const veg = r1(416 * trend * j());
+  const fish = r1(332 * trend * j());
+  const rice = r1(222 * trend * j());
+  const left = r1(83 * trend * j());
   const total = veg + fish + rice + left;
   const day = String(i + 1).padStart(2, "0");
   const trainingDays = { 4: 10, 11: 12, 18: 14, 25: 12 };
